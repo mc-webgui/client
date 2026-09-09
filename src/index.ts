@@ -6,6 +6,8 @@ export type {
   Gamemode,
   Look,
   WebGUIClient,
+  BlockFace,
+  LookingAt,
   WebGUIEntity,
   WebGUIKillerType,
   WebGUIKiller,

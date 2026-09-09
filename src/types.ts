@@ -22,6 +22,42 @@ export interface Look {
   pitch: number;
 }
 
+/** Which side of a block a line of sight met. */
+export type BlockFace = 'up' | 'down' | 'north' | 'south' | 'east' | 'west';
+
+/**
+ * What the player's crosshair is on.
+ *
+ * The game's own answer — the one it uses to draw the block outline and the name above a
+ * mob — rather than a second ray cast with its own idea of reach. `type` is always
+ * present, so a page switches on it instead of testing for a field that comes and goes.
+ */
+export type LookingAt =
+  | { type: 'none' }
+  | {
+      type: 'block';
+      /** Registry id, e.g. "minecraft:gold_block". */
+      block: string;
+      /** Whole block coordinates. */
+      pos: Vec3;
+      face: BlockFace;
+      /**
+       * Eyes to the point of contact. For a block that is its surface, so it reads about
+       * half a block shorter than the distance to its centre.
+       */
+      distance: number;
+    }
+  | {
+      type: 'entity';
+      uuid: string;
+      /** Registry id, e.g. "minecraft:zombie". */
+      entityType: string;
+      /** Custom name if set, otherwise the type's display name. */
+      name: string;
+      pos: Vec3;
+      distance: number;
+    };
+
 export interface WebGUIClient {
   playerUuid: string;
   username: string;
@@ -31,6 +67,17 @@ export interface WebGUIClient {
   pos: Vec3;
   /** Head rotation (yaw/pitch), degrees. */
   look: Look;
+  /**
+   * Vertical field of view in degrees, as the player set it.
+   *
+   * The one camera value a page cannot read for itself, and what turns `pos` and `look`
+   * into a projection. It is the setting rather than the momentary value: the game
+   * stretches the field of view while sprinting or under a speed effect, so a marker
+   * placed from this is exact standing still and drifts a little on the move.
+   */
+  fov: number;
+  /** What the crosshair is on. Never absent; `{ type: 'none' }` when it is on nothing. */
+  lookingAt: LookingAt;
   /** Current health points (0–maxHealth). */
   health: number;
   /** Maximum health points. */

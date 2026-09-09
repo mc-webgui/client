@@ -15,6 +15,8 @@ export function makeClient(overrides: Partial<WebGUIClient> = {}): WebGUIClient 
     dimension: 'minecraft:overworld',
     pos: { x: 0, y: 64, z: 0 },
     look: { yaw: 0, pitch: 0 },
+    fov: 70,
+    lookingAt: { type: 'none' },
     health: 20,
     maxHealth: 20,
     food: 20,
