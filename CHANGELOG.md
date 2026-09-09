@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.7.1 - 2026-09-09
+## 1.8.0 - 2026-09-10
 
 First release. Replaces `@webgui/react`, `@webgui/vue` and `@webgui/svelte`, which were
 three parallel implementations of the same logic and had to be updated in lockstep for
