@@ -12,9 +12,6 @@ jobs:
   release:
     name: Build & Publish
     runs-on: ubuntu-latest
-    # NPM_TOKEN lives in the 'publish' environment — the job must reference it to
-    # access that environment's secrets.
-    environment: publish
     permissions:
       contents: write
       id-token: write  # npm provenance
