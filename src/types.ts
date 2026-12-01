@@ -188,6 +188,8 @@ export interface WebGUINamespace {
   onClientInfo?: (client: WebGUIClient) => void;
   /** Base URL of the game's own resources: append "namespace/path". Mod 2.1.0+. */
   gameAssets?: string;
+  /** A stylesheet declaring the game's font as font-family "Minecraft". Mod 2.1.0+. */
+  gameFont?: string;
   /** Shows a toast that outlives the page. Mod 2.1.0+. */
   showToast?: (toast: WebGUIToast) => void;
   /** Says something in chat as the player; trusted origins only. Mod 2.1.0+. */

@@ -36,4 +36,4 @@ export {
 } from './actions';
 
 // Helpers
-export { isInMod, isReady, getToken, onWebGUIEvent, gameAsset, onChat } from './utils';
+export { isInMod, isReady, getToken, onWebGUIEvent, gameAsset, onChat, loadGameFont } from './utils';

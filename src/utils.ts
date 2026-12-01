@@ -68,3 +68,35 @@ export function gameAsset(id: string): string | null {
 export function onChat(handler: (message: WebGUIChatMessage) => void): () => void {
   return onWebGUIEvent('chat', handler);
 }
+
+/**
+ * Loads the game's own font and resolves with its family name, `"Minecraft"`, once it can
+ * be used. The font is built by the mod from the game's bitmap sheets and the player's
+ * resource packs; text at sizes that are multiples of 8px is pixel-crisp.
+ *
+ * Resolves with null outside the mod or with a mod older than 2.1.0, so a page can fall
+ * back to a font of its own. Calling it again does not load the stylesheet twice.
+ *
+ * @example
+ * const family = await loadGameFont();
+ * document.body.style.fontFamily = family ? `${family}, sans-serif` : 'sans-serif';
+ */
+export async function loadGameFont(): Promise<string | null> {
+  if (typeof globalThis.document === 'undefined') return null;
+  const href = globalThis.window?.webgui?.gameFont;
+  if (!href) return null;
+  if (!globalThis.document.querySelector(`link[data-webgui-font]`)) {
+    const link = globalThis.document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    link.setAttribute('data-webgui-font', '');
+    const loaded = new Promise<void>((resolve, reject) => {
+      link.onload = () => resolve();
+      link.onerror = () => reject(new Error('the game font stylesheet did not load'));
+    });
+    globalThis.document.head.appendChild(link);
+    await loaded;
+  }
+  await globalThis.document.fonts?.load('16px Minecraft');
+  return 'Minecraft';
+}

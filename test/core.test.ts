@@ -211,3 +211,24 @@ describe('2.1.0 additions', () => {
     off();
   });
 });
+
+describe('loadGameFont', () => {
+  it('resolves null outside the mod', async () => {
+    const { loadGameFont } = await import('../src/utils');
+    await expect(loadGameFont()).resolves.toBeNull();
+  });
+
+  it('links the stylesheet once and resolves with the family', async () => {
+    const ns = installWebgui();
+    Object.assign(ns, { gameFont: 'http://127.0.0.1:25580/t/font/minecraft.css' });
+    const { loadGameFont } = await import('../src/utils');
+    const pending = loadGameFont();
+    const link = document.querySelector('link[data-webgui-font]') as HTMLLinkElement;
+    expect(link.href).toBe('http://127.0.0.1:25580/t/font/minecraft.css');
+    link.onload?.(new Event('load'));
+    await expect(pending).resolves.toBe('Minecraft');
+    await loadGameFont();
+    expect(document.querySelectorAll('link[data-webgui-font]').length).toBe(1);
+    link.remove();
+  });
+});

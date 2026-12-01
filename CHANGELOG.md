@@ -17,6 +17,8 @@ can use it and still run on a server that has not updated.
 - **`gameAsset(id)`** — the URL of one of the game's own resources, e.g.
   `gameAsset('minecraft:textures/item/diamond.png')`, as the player's resource packs have it.
 - **`client.language`** — the language the game is set to.
+- **`loadGameFont()`** — loads the game's own font, built by the mod from the player's
+  resource packs, and resolves with its family name, `"Minecraft"`.
 - React and Vue: `useShowToast()` and `useSendChat()`.
 
 ## 1.8.0 - 2026-09-10
