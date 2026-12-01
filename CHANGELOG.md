@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.9.0 - Unreleased
+## 1.9.0 - 2026-12-01
 
 For WebGUI 2.1.0. Everything here is a no-op, or rejects, against an older mod, so a page
 can use it and still run on a server that has not updated.
