@@ -5,9 +5,9 @@ import {
   entityStore,
   type WebGUIStore,
 } from '../store';
-import { closeGui, postToGame, respawn, runCommand } from '../actions';
+import { closeGui, postToGame, respawn, runCommand, sendChat, showToast } from '../actions';
 import { getToken, onWebGUIEvent } from '../utils';
-import type { PostToGamePayload, WebGUIClient, WebGUIDeath, WebGUIEntity } from '../types';
+import type { PostToGamePayload, WebGUIClient, WebGUIDeath, WebGUIEntity, WebGUIToast } from '../types';
 
 /** Binds any core store to Vue's reactivity. Every composable below is this plus a name. */
 function useStore<T>(store: WebGUIStore<T>): Readonly<Ref<T | null>> {
@@ -82,6 +82,16 @@ export function useRunCommand(): (command: string) => void {
 /** {@link respawn}, for the button on a custom death screen. */
 export function useRespawn(): () => void {
   return respawn;
+}
+
+/** {@link showToast}, for symmetry with the React entry point. */
+export function useShowToast(): (toast: WebGUIToast) => void {
+  return showToast;
+}
+
+/** {@link sendChat}, for symmetry with the React entry point. */
+export function useSendChat(): (message: string) => void {
+  return sendChat;
 }
 
 /** The signed token from the page URL. Static for the page's lifetime. */
