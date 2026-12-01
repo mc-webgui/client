@@ -152,3 +152,83 @@ describe('utils', () => {
     expect(handler).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('2.1.0 additions', () => {
+  it('showToast and sendChat reach window.webgui', async () => {
+    const ns = installWebgui();
+    const showToast = vi.fn();
+    const sendChat = vi.fn();
+    Object.assign(ns, { showToast, sendChat });
+    const actions = await import('../src/actions');
+
+    actions.showToast({ title: 'Done', icon: 'minecraft:diamond' });
+    expect(showToast).toHaveBeenCalledWith({ title: 'Done', icon: 'minecraft:diamond' });
+
+    actions.sendChat('hi');
+    expect(sendChat).toHaveBeenCalledWith('hi');
+  });
+
+  it('showToast and sendChat are no-ops on an older mod and outside it', async () => {
+    const actions = await import('../src/actions');
+    expect(() => {
+      actions.showToast({ title: 'x' });
+      actions.sendChat('x');
+    }).not.toThrow();
+    installWebgui();
+    expect(() => actions.showToast({ title: 'x' })).not.toThrow();
+  });
+
+  it('resolvePlaceholders passes through, and rejects without support', async () => {
+    const { resolvePlaceholders } = await import('../src/actions');
+    await expect(resolvePlaceholders(['player:name'])).rejects.toThrow(/2\.1\.0/);
+
+    const ns = installWebgui();
+    Object.assign(ns, { resolvePlaceholders: vi.fn(async () => ({ 'player:name': 'Steve' })) });
+    await expect(resolvePlaceholders(['player:name'])).resolves.toEqual({ 'player:name': 'Steve' });
+  });
+
+  it('gameAsset builds the URL from either id form', async () => {
+    const { gameAsset } = await import('../src/utils');
+    expect(gameAsset('minecraft:textures/item/diamond.png')).toBeNull();
+
+    const ns = installWebgui();
+    Object.assign(ns, { gameAssets: 'http://127.0.0.1:25580/t/game/' });
+    expect(gameAsset('minecraft:textures/item/diamond.png')).toBe(
+      'http://127.0.0.1:25580/t/game/minecraft/textures/item/diamond.png',
+    );
+    expect(gameAsset('minecraft/textures/item/diamond.png')).toBe(
+      'http://127.0.0.1:25580/t/game/minecraft/textures/item/diamond.png',
+    );
+  });
+
+  it('onChat delivers webgui:chat', async () => {
+    const { onChat } = await import('../src/utils');
+    const handler = vi.fn();
+    const off = onChat(handler);
+    const message = { text: '<Steve> hi', json: null, type: 'chat' as const, sender: { uuid: 'u', name: 'Steve' } };
+    window.dispatchEvent(new CustomEvent('webgui:chat', { detail: message }));
+    expect(handler).toHaveBeenCalledWith(message);
+    off();
+  });
+});
+
+describe('loadGameFont', () => {
+  it('resolves null outside the mod', async () => {
+    const { loadGameFont } = await import('../src/utils');
+    await expect(loadGameFont()).resolves.toBeNull();
+  });
+
+  it('links the stylesheet once and resolves with the family', async () => {
+    const ns = installWebgui();
+    Object.assign(ns, { gameFont: 'http://127.0.0.1:25580/t/font/minecraft.css' });
+    const { loadGameFont } = await import('../src/utils');
+    const pending = loadGameFont();
+    const link = document.querySelector('link[data-webgui-font]') as HTMLLinkElement;
+    expect(link.href).toBe('http://127.0.0.1:25580/t/font/minecraft.css');
+    link.onload?.(new Event('load'));
+    await expect(pending).resolves.toBe('Minecraft');
+    await loadGameFont();
+    expect(document.querySelectorAll('link[data-webgui-font]').length).toBe(1);
+    link.remove();
+  });
+});

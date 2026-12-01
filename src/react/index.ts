@@ -6,10 +6,10 @@ import {
   selectorStore,
   type WebGUIStore,
 } from '../store';
-import { closeGui, postToGame, respawn, runCommand } from '../actions';
+import { closeGui, postToGame, respawn, runCommand, sendChat, showToast } from '../actions';
 import { getToken, onWebGUIEvent } from '../utils';
 import { useEffect } from 'react';
-import type { PostToGamePayload, WebGUIClient, WebGUIDeath, WebGUIEntity } from '../types';
+import type { PostToGamePayload, WebGUIClient, WebGUIDeath, WebGUIEntity, WebGUIToast } from '../types';
 
 /** Binds any core store to React. Every hook below is this plus a name. */
 function useStore<T>(store: WebGUIStore<T>): T | null {
@@ -82,6 +82,16 @@ export function useRunCommand(): (command: string) => void {
 /** A stable {@link respawn}, for the button on a custom death screen. */
 export function useRespawn(): () => void {
   return useCallback(() => respawn(), []);
+}
+
+/** A stable {@link showToast}. */
+export function useShowToast(): (toast: WebGUIToast) => void {
+  return useCallback((toast: WebGUIToast) => showToast(toast), []);
+}
+
+/** A stable {@link sendChat}. */
+export function useSendChat(): (message: string) => void {
+  return useCallback((message: string) => sendChat(message), []);
 }
 
 /**

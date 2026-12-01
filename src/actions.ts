@@ -1,4 +1,4 @@
-import type { PostToGamePayload } from './types';
+import type { PostToGamePayload, WebGUIToast } from './types';
 
 /**
  * Sends a message to the server, where it arrives as a page event.
@@ -42,4 +42,42 @@ export function runCommand(command: string): void {
 export function respawn(): void {
   if (typeof globalThis.window === 'undefined') return;
   globalThis.window.webgui?.respawn?.();
+}
+
+/**
+ * Shows a toast in the corner of the screen, drawn like an advancement. It belongs to the
+ * game, so it stays up after the page closes. Five every ten seconds at most; the rest are
+ * dropped. Mod 2.1.0 and newer; a no-op before that and outside the mod.
+ *
+ * @example
+ * showToast({ title: 'Purchase complete', description: 'Diamond sword', icon: 'minecraft:diamond_sword' });
+ */
+export function showToast(toast: WebGUIToast): void {
+  if (typeof globalThis.window === 'undefined') return;
+  globalThis.window.webgui?.showToast?.(toast);
+}
+
+/**
+ * Says something in chat as the player, signed like a typed message.
+ *
+ * Only from an origin the server trusts (`trustedCommandOrigins`), never a command (a
+ * leading `/` is refused; use {@link runCommand}), and five every ten seconds at most.
+ * Mod 2.1.0 and newer.
+ */
+export function sendChat(message: string): void {
+  if (typeof globalThis.window === 'undefined') return;
+  globalThis.window.webgui?.sendChat?.(message);
+}
+
+/**
+ * Asks the server for the values of Text Placeholder API placeholders, such as
+ * `player:playtime`. The server answers only for the ids it lists in `pagePlaceholders`;
+ * any other comes back null. Rejects when the server does not have Text Placeholder API,
+ * outside the mod, or with a mod older than 2.1.0.
+ */
+export function resolvePlaceholders(keys: string[]): Promise<Record<string, string | null>> {
+  const resolve =
+    typeof globalThis.window === 'undefined' ? undefined : globalThis.window.webgui?.resolvePlaceholders;
+  if (!resolve) return Promise.reject(new Error('resolvePlaceholders needs WebGUI 2.1.0 or newer'));
+  return resolve(keys);
 }

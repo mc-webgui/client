@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.9.0 - 2026-12-01
+
+For WebGUI 2.1.0. Everything here is a no-op, or rejects, against an older mod, so a page
+can use it and still run on a server that has not updated.
+
+### Added
+
+- **`showToast({ title, description, icon, duration })`** — a toast drawn like an
+  advancement, with an item for an icon. It outlives the page.
+- **`sendChat(message)`** and **`onChat(handler)`** — say something in chat as the player,
+  and hear every message the player receives, as `WebGUIChatMessage`
+  (`{ text, json, type, sender? }`). Pages from a trusted origin only.
+- **`resolvePlaceholders(keys)`** — the values of the Text Placeholder API placeholders the
+  server shares in `pagePlaceholders`.
+- **`gameAsset(id)`** — the URL of one of the game's own resources, e.g.
+  `gameAsset('minecraft:textures/item/diamond.png')`, as the player's resource packs have it.
+- **`client.language`** — the language the game is set to.
+- **`loadGameFont()`** — loads the game's own font, built by the mod from the player's
+  resource packs, and resolves with its family name, `"Minecraft"`.
+- React and Vue: `useShowToast()` and `useSendChat()`.
+
 ## 1.8.0 - 2026-09-10
 
 First release. Replaces `@webgui/react`, `@webgui/vue` and `@webgui/svelte`, which were

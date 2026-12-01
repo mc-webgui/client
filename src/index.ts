@@ -16,6 +16,8 @@ export type {
   PostToGameLog,
   PostToGameMessage,
   PostToGamePayload,
+  WebGUIToast,
+  WebGUIChatMessage,
 } from './types';
 
 // State
@@ -23,7 +25,15 @@ export type { WebGUIStore } from './store';
 export { clientStore, entityStore, deathStore, selectorStore } from './store';
 
 // Actions
-export { postToGame, closeGui, runCommand, respawn } from './actions';
+export {
+  postToGame,
+  closeGui,
+  runCommand,
+  respawn,
+  showToast,
+  sendChat,
+  resolvePlaceholders,
+} from './actions';
 
 // Helpers
-export { isInMod, isReady, getToken, onWebGUIEvent } from './utils';
+export { isInMod, isReady, getToken, onWebGUIEvent, gameAsset, onChat, loadGameFont } from './utils';

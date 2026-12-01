@@ -89,6 +89,11 @@ export interface WebGUIClient {
   /** Current game mode; absent if the client hasn't resolved it yet. */
   gamemode?: Gamemode;
   server?: ServerInfo;
+  /**
+   * The language the game is set to, e.g. "en_us" or "ru_ru" — not the operating system's,
+   * which is what `navigator.language` reports. Mod 2.1.0 and newer.
+   */
+  language?: string;
 }
 
 export interface PostToGameLog {
@@ -131,6 +136,29 @@ export interface WebGUIKiller {
   entityType?: string;
 }
 
+/** A toast in the corner of the screen, drawn like an advancement. */
+export interface WebGUIToast {
+  title: string;
+  /** The line below the title. */
+  description?: string;
+  /** An item id such as "minecraft:diamond", drawn as the icon. */
+  icon?: string;
+  /** How long it stays up, in ms: 1000–30000, 5000 by default. */
+  duration?: number;
+}
+
+/** One chat message, as the "webgui:chat" event delivers it to a page from a trusted origin. */
+export interface WebGUIChatMessage {
+  /** The message as plain text. */
+  text: string;
+  /** The message in the game's JSON text format, with its colours. Null if it could not be encoded. */
+  json: unknown;
+  /** "chat" for a player's message, "system" for anything else. */
+  type: 'chat' | 'system';
+  /** Who sent it; present for a player's message. */
+  sender?: { uuid: string; name?: string };
+}
+
 /** Payload of the "webgui:death" event, fired on the page that replaced the death screen. */
 export interface WebGUIDeath {
   killer: WebGUIKiller;
@@ -158,6 +186,16 @@ export interface WebGUINamespace {
   /** Unsubscribe a previously registered handler. */
   off: (eventName: string, handler: (data: unknown) => void) => void;
   onClientInfo?: (client: WebGUIClient) => void;
+  /** Base URL of the game's own resources: append "namespace/path". Mod 2.1.0+. */
+  gameAssets?: string;
+  /** A stylesheet declaring the game's font as font-family "Minecraft". Mod 2.1.0+. */
+  gameFont?: string;
+  /** Shows a toast that outlives the page. Mod 2.1.0+. */
+  showToast?: (toast: WebGUIToast) => void;
+  /** Says something in chat as the player; trusted origins only. Mod 2.1.0+. */
+  sendChat?: (message: string) => void;
+  /** Values of the server's shared placeholders. Mod 2.1.0+. */
+  resolvePlaceholders?: (keys: string[]) => Promise<Record<string, string | null>>;
   /** @internal handler registry used by on/off */
   _hs?: Record<string, Array<{ f: (data: unknown) => void; w: EventListener }>>;
 }
@@ -172,5 +210,6 @@ declare global {
     'webgui:client': CustomEvent<WebGUIClient>;
     'webgui:entity': CustomEvent<WebGUIEntity | null>;
     'webgui:death': CustomEvent<WebGUIDeath>;
+    'webgui:chat': CustomEvent<WebGUIChatMessage>;
   }
 }

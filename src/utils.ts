@@ -1,3 +1,5 @@
+import type { WebGUIChatMessage } from './types';
+
 /** Whether this page is running inside the mod's browser rather than a normal tab. */
 export function isInMod(): boolean {
   return typeof globalThis.window?.webgui !== 'undefined';
@@ -37,4 +39,64 @@ export function onWebGUIEvent<T = unknown>(
   const name = `webgui:${eventName}`;
   globalThis.window.addEventListener(name, listener as EventListener);
   return () => globalThis.window.removeEventListener(name, listener as EventListener);
+}
+
+/**
+ * The URL of one of the game's own resources, as the player's resource packs have it, or
+ * null outside the mod (or with a mod older than 2.1.0).
+ *
+ * @param id `namespace:path` or `namespace/path`
+ *
+ * @example
+ * img.src = gameAsset('minecraft:textures/item/diamond.png') ?? fallback;
+ */
+export function gameAsset(id: string): string | null {
+  const base = typeof globalThis.window === 'undefined' ? undefined : globalThis.window.webgui?.gameAssets;
+  if (!base) return null;
+  const colon = id.indexOf(':');
+  const path =
+    colon > 0 && !id.slice(0, colon).includes('/') ? id.slice(0, colon) + '/' + id.slice(colon + 1) : id;
+  return base + path.replace(/^\/+/, '');
+}
+
+/**
+ * Subscribes to the chat: every message the player receives while the page is open. Only
+ * delivered to pages from an origin the server trusts. Mod 2.1.0 and newer.
+ *
+ * @returns an unsubscribe function
+ */
+export function onChat(handler: (message: WebGUIChatMessage) => void): () => void {
+  return onWebGUIEvent('chat', handler);
+}
+
+/**
+ * Loads the game's own font and resolves with its family name, `"Minecraft"`, once it can
+ * be used. The font is built by the mod from the game's bitmap sheets and the player's
+ * resource packs; text at sizes that are multiples of 8px is pixel-crisp.
+ *
+ * Resolves with null outside the mod or with a mod older than 2.1.0, so a page can fall
+ * back to a font of its own. Calling it again does not load the stylesheet twice.
+ *
+ * @example
+ * const family = await loadGameFont();
+ * document.body.style.fontFamily = family ? `${family}, sans-serif` : 'sans-serif';
+ */
+export async function loadGameFont(): Promise<string | null> {
+  if (typeof globalThis.document === 'undefined') return null;
+  const href = globalThis.window?.webgui?.gameFont;
+  if (!href) return null;
+  if (!globalThis.document.querySelector(`link[data-webgui-font]`)) {
+    const link = globalThis.document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    link.setAttribute('data-webgui-font', '');
+    const loaded = new Promise<void>((resolve, reject) => {
+      link.onload = () => resolve();
+      link.onerror = () => reject(new Error('the game font stylesheet did not load'));
+    });
+    globalThis.document.head.appendChild(link);
+    await loaded;
+  }
+  await globalThis.document.fonts?.load('16px Minecraft');
+  return 'Minecraft';
 }
