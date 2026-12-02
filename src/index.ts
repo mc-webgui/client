@@ -8,6 +8,14 @@ export type {
   WebGUIClient,
   BlockFace,
   LookingAt,
+  ItemStack,
+  Armor,
+  StatusEffect,
+  WorldInfo,
+  BossBar,
+  Sidebar,
+  SidebarLine,
+  ScreenTitle,
   WebGUIEntity,
   WebGUIKillerType,
   WebGUIKiller,
@@ -17,6 +25,8 @@ export type {
   PostToGameMessage,
   PostToGamePayload,
   WebGUIToast,
+  WebGUISoundOptions,
+  VanillaHudElement,
   WebGUIChatMessage,
 } from './types';
 
@@ -31,6 +41,8 @@ export {
   runCommand,
   respawn,
   showToast,
+  playSound,
+  hideVanilla,
   sendChat,
   resolvePlaceholders,
 } from './actions';

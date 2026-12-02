@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.10.0 - 2026-12-02
+
+For WebGUI 2.6.0. Against an older mod `playSound` and `hideVanilla` are no-ops and the new client fields are absent.
+
+### Added
+
+- **`playSound(id, { volume, pitch })`** — plays one of the game's sounds, such as
+  `minecraft:ui.button.click`, under the player's own volume settings. Volume 0–1 and pitch
+  0.5–2, both 1 by default; twenty a second at most.
+- React and Vue: `usePlaySound()`.
+- **`hideVanilla(elements)`** — hides the vanilla HUD elements a page draws itself
+  (`hotbar`, `health`, `effects`, `crosshair`, `bossbar`, `sidebar`, `title`, `actionbar`),
+  while that page is on screen, with the `VanillaHudElement` type. React and Vue:
+  `useHideVanilla(elements)`, which shows them again when the component unmounts.
+- **What the player carries, in `WebGUIClient`:** `selectedSlot`, `hotbar`, `inventory`,
+  `offhand`, `armor`, `armorValue`, `effects`, `air`, `maxAir` and `xpProgress`, with the
+  `ItemStack`, `Armor` and `StatusEffect` types.
+- **What is on the player's screen, in `WebGUIClient`:** `world` (time, day, weather, biome,
+  light), `bossBars`, `sidebar`, `title` and `actionBar`, with the `WorldInfo`, `BossBar`,
+  `Sidebar`, `SidebarLine` and `ScreenTitle` types. All optional: an older mod does not send them.
+
 ## 1.9.0 - 2026-12-01
 
 For WebGUI 2.1.0. Everything here is a no-op, or rejects, against an older mod, so a page
