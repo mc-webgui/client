@@ -2,7 +2,7 @@
 
 ## 1.10.0 - 2026-12-02
 
-For WebGUI 2.6.0. Against an older mod `playSound` is a no-op and the new client fields are absent.
+For WebGUI 2.6.0. Against an older mod `playSound` and `hideVanilla` are no-ops and the new client fields are absent.
 
 ### Added
 
@@ -10,6 +10,10 @@ For WebGUI 2.6.0. Against an older mod `playSound` is a no-op and the new client
   `minecraft:ui.button.click`, under the player's own volume settings. Volume 0–1 and pitch
   0.5–2, both 1 by default; twenty a second at most.
 - React and Vue: `usePlaySound()`.
+- **`hideVanilla(elements)`** — hides the vanilla HUD elements a page draws itself
+  (`hotbar`, `health`, `effects`, `crosshair`, `bossbar`, `sidebar`, `title`, `actionbar`),
+  while that page is on screen, with the `VanillaHudElement` type. React and Vue:
+  `useHideVanilla(elements)`, which shows them again when the component unmounts.
 - **What the player carries, in `WebGUIClient`:** `selectedSlot`, `hotbar`, `inventory`,
   `offhand`, `armor`, `armorValue`, `effects`, `air`, `maxAir` and `xpProgress`, with the
   `ItemStack`, `Armor` and `StatusEffect` types.

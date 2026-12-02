@@ -1,4 +1,4 @@
-import type { PostToGamePayload, WebGUISoundOptions, WebGUIToast } from './types';
+import type { PostToGamePayload, VanillaHudElement, WebGUISoundOptions, WebGUIToast } from './types';
 
 /**
  * Sends a message to the server, where it arrives as a page event.
@@ -72,6 +72,23 @@ export function showToast(toast: WebGUIToast): void {
 export function playSound(id: string, options?: WebGUISoundOptions): void {
   if (typeof globalThis.window === 'undefined') return;
   globalThis.window.webgui?.playSound?.(id, options);
+}
+
+/**
+ * Hides the vanilla HUD elements this page draws itself, such as the hotbar or the boss bar.
+ * Each call replaces the last; `hideVanilla([])` shows everything again.
+ *
+ * They stay hidden only while this page is on screen: a HUD page's while the HUD is shown, a
+ * GUI's while it is open. When the page closes, navigates or reloads they come back on their
+ * own. On Minecraft 1.20.1 the title and the action bar cannot be hidden. Mod 2.6.0 and
+ * newer; a no-op before that and outside the mod.
+ *
+ * @example
+ * hideVanilla(['hotbar', 'health', 'effects']);
+ */
+export function hideVanilla(elements: VanillaHudElement[]): void {
+  if (typeof globalThis.window === 'undefined') return;
+  globalThis.window.webgui?.hideVanilla?.(elements);
 }
 
 /**

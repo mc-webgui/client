@@ -190,6 +190,16 @@ describe('2.1.0 additions', () => {
     expect(playSound).toHaveBeenCalledWith('minecraft:ui.button.click', { volume: 0.25 });
   });
 
+  it('hideVanilla reaches window.webgui, and is a no-op without it', async () => {
+    const actions = await import('../src/actions');
+    expect(() => actions.hideVanilla(['hotbar'])).not.toThrow();
+    const ns = installWebgui();
+    const hideVanilla = vi.fn();
+    Object.assign(ns, { hideVanilla });
+    actions.hideVanilla(['hotbar', 'bossbar']);
+    expect(hideVanilla).toHaveBeenCalledWith(['hotbar', 'bossbar']);
+  });
+
   it('resolvePlaceholders passes through, and rejects without support', async () => {
     const { resolvePlaceholders } = await import('../src/actions');
     await expect(resolvePlaceholders(['player:name'])).rejects.toThrow(/2\.1\.0/);

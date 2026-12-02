@@ -6,10 +6,10 @@ import {
   selectorStore,
   type WebGUIStore,
 } from '../store';
-import { closeGui, playSound, postToGame, respawn, runCommand, sendChat, showToast } from '../actions';
+import { closeGui, hideVanilla, playSound, postToGame, respawn, runCommand, sendChat, showToast } from '../actions';
 import { getToken, onWebGUIEvent } from '../utils';
 import { useEffect } from 'react';
-import type { PostToGamePayload, WebGUIClient, WebGUIDeath, WebGUIEntity, WebGUISoundOptions, WebGUIToast } from '../types';
+import type { PostToGamePayload, VanillaHudElement, WebGUIClient, WebGUIDeath, WebGUIEntity, WebGUISoundOptions, WebGUIToast } from '../types';
 
 /** Binds any core store to React. Every hook below is this plus a name. */
 function useStore<T>(store: WebGUIStore<T>): T | null {
@@ -92,6 +92,24 @@ export function useShowToast(): (toast: WebGUIToast) => void {
 /** A stable {@link playSound}. */
 export function usePlaySound(): (id: string, options?: WebGUISoundOptions) => void {
   return useCallback((id: string, options?: WebGUISoundOptions) => playSound(id, options), []);
+}
+
+/**
+ * Hides these vanilla HUD elements while the component is mounted, and shows them again when
+ * it unmounts. See {@link hideVanilla}.
+ *
+ * @example
+ * function Hotbar() {
+ *   useHideVanilla(['hotbar']);
+ *   ...
+ * }
+ */
+export function useHideVanilla(elements: VanillaHudElement[]): void {
+  const key = elements.join(',');
+  useEffect(() => {
+    hideVanilla(key ? (key.split(',') as VanillaHudElement[]) : []);
+    return () => hideVanilla([]);
+  }, [key]);
 }
 
 /** A stable {@link sendChat}. */

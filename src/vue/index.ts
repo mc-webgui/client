@@ -5,9 +5,9 @@ import {
   entityStore,
   type WebGUIStore,
 } from '../store';
-import { closeGui, playSound, postToGame, respawn, runCommand, sendChat, showToast } from '../actions';
+import { closeGui, hideVanilla, playSound, postToGame, respawn, runCommand, sendChat, showToast } from '../actions';
 import { getToken, onWebGUIEvent } from '../utils';
-import type { PostToGamePayload, WebGUIClient, WebGUIDeath, WebGUIEntity, WebGUISoundOptions, WebGUIToast } from '../types';
+import type { PostToGamePayload, VanillaHudElement, WebGUIClient, WebGUIDeath, WebGUIEntity, WebGUISoundOptions, WebGUIToast } from '../types';
 
 /** Binds any core store to Vue's reactivity. Every composable below is this plus a name. */
 function useStore<T>(store: WebGUIStore<T>): Readonly<Ref<T | null>> {
@@ -92,6 +92,15 @@ export function useShowToast(): (toast: WebGUIToast) => void {
 /** {@link playSound}, for symmetry with the React entry point. */
 export function usePlaySound(): (id: string, options?: WebGUISoundOptions) => void {
   return playSound;
+}
+
+/**
+ * Hides these vanilla HUD elements for as long as the calling component lives, and shows them
+ * again when it is unmounted. See {@link hideVanilla}.
+ */
+export function useHideVanilla(elements: VanillaHudElement[]): void {
+  hideVanilla(elements);
+  onScopeDispose(() => hideVanilla([]));
 }
 
 /** {@link sendChat}, for symmetry with the React entry point. */
