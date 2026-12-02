@@ -20,6 +20,7 @@ export type {
   WebGUIKillerType,
   WebGUIKiller,
   WebGUIDeath,
+  WebGUIScreen,
   WebGUINamespace,
   PostToGameLog,
   PostToGameMessage,
@@ -48,4 +49,4 @@ export {
 } from './actions';
 
 // Helpers
-export { isInMod, isReady, getToken, onWebGUIEvent, gameAsset, onChat, loadGameFont } from './utils';
+export { isInMod, isReady, getToken, onWebGUIEvent, gameAsset, onChat, loadGameFont, worldScreen } from './utils';

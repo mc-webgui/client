@@ -303,8 +303,25 @@ export interface WebGUIDeath {
   canRespawn: boolean;
 }
 
+/** The screen in the world a page is on; see {@link WebGUINamespace.screen}. */
+export interface WebGUIScreen {
+  /** The id the server placed it under. */
+  id: string;
+  /** In blocks. */
+  width: number;
+  /** In blocks. */
+  height: number;
+}
+
 export interface WebGUINamespace {
   client?: WebGUIClient;
+  /** True on the HUD overlay, false on a full-screen page or a screen in the world. */
+  isHud?: boolean;
+  /**
+   * Set on a page shown on a screen in the world, absent everywhere else. Events such a page
+   * sends reach the server with a "screen" field holding this id. Mod 2.7.0+.
+   */
+  screen?: WebGUIScreen;
   /** Set when the GUI was opened by interacting with an entity; null otherwise. */
   entity?: WebGUIEntity | null;
   postToGame: (payload: PostToGamePayload) => void;

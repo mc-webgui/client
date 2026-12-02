@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.11.0 - 2026-12-03
+
+For WebGUI 2.7.0. Against an older mod `worldScreen()` is always null.
+
+### Added
+
+- **`worldScreen()`** — the screen in the world a page is on, `{ id, width, height }`, or null
+  on a GUI, on the HUD and outside the game, with the `WebGUIScreen` type. Events a page on a
+  screen sends reach the server with a `"screen"` field holding its id.
+- `isHud` and `screen` on the `WebGUINamespace` type.
+
 ## 1.10.0 - 2026-12-02
 
 For WebGUI 2.6.0. Against an older mod `playSound` and `hideVanilla` are no-ops and the new client fields are absent.
