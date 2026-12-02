@@ -2,7 +2,7 @@
 
 ## 1.10.0 - 2026-12-02
 
-For WebGUI 2.6.0. A no-op against an older mod and outside it.
+For WebGUI 2.6.0. Against an older mod `playSound` is a no-op and the new client fields are absent.
 
 ### Added
 
@@ -10,6 +10,12 @@ For WebGUI 2.6.0. A no-op against an older mod and outside it.
   `minecraft:ui.button.click`, under the player's own volume settings. Volume 0–1 and pitch
   0.5–2, both 1 by default; twenty a second at most.
 - React and Vue: `usePlaySound()`.
+- **What the player carries, in `WebGUIClient`:** `selectedSlot`, `hotbar`, `inventory`,
+  `offhand`, `armor`, `armorValue`, `effects`, `air`, `maxAir` and `xpProgress`, with the
+  `ItemStack`, `Armor` and `StatusEffect` types.
+- **What is on the player's screen, in `WebGUIClient`:** `world` (time, day, weather, biome,
+  light), `bossBars`, `sidebar`, `title` and `actionBar`, with the `WorldInfo`, `BossBar`,
+  `Sidebar`, `SidebarLine` and `ScreenTitle` types. All optional: an older mod does not send them.
 
 ## 1.9.0 - 2026-12-01
 

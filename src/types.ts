@@ -94,6 +94,116 @@ export interface WebGUIClient {
    * which is what `navigator.language` reports. Mod 2.1.0 and newer.
    */
   language?: string;
+
+  // What the player carries. Mod 2.6.0 and newer; absent before that.
+
+  /** The selected hotbar slot, 0–8. */
+  selectedSlot?: number;
+  /** The nine hotbar slots, left to right; null for an empty slot. */
+  hotbar?: (ItemStack | null)[];
+  /** The 27 main inventory slots, top left to bottom right; null for an empty slot. */
+  inventory?: (ItemStack | null)[];
+  offhand?: ItemStack | null;
+  armor?: Armor;
+  /** Armor points, 0–20 and more with mods: the bar above health. */
+  armorValue?: number;
+  effects?: StatusEffect[];
+  /** Breath left in ticks, `maxAir` (300) when not under water. */
+  air?: number;
+  maxAir?: number;
+  /** Progress towards the next level, 0–1. */
+  xpProgress?: number;
+
+  // What is on the player's screen. Mod 2.6.0 and newer; absent before that.
+
+  world?: WorldInfo;
+  /** The boss bars on screen, top to bottom. */
+  bossBars?: BossBar[];
+  /** The scoreboard sidebar as the game draws it, or null when there is none. */
+  sidebar?: Sidebar | null;
+  /** The title on screen right now, or null. */
+  title?: ScreenTitle | null;
+  /** The action bar text on screen right now, or null. */
+  actionBar?: string | null;
+}
+
+/** One stack of items. */
+export interface ItemStack {
+  /** Registry id, e.g. "minecraft:diamond_sword". */
+  id: string;
+  count: number;
+  /** The name shown in the tooltip: the custom name if it has one. */
+  name: string;
+  /** Damage taken so far; only on items that can break. */
+  damage?: number;
+  maxDamage?: number;
+  enchanted: boolean;
+}
+
+export interface Armor {
+  head: ItemStack | null;
+  chest: ItemStack | null;
+  legs: ItemStack | null;
+  feet: ItemStack | null;
+}
+
+/** A potion or beacon effect on the player. */
+export interface StatusEffect {
+  /** Registry id, e.g. "minecraft:speed". */
+  id: string;
+  /** 0 for level I, 1 for level II and so on. */
+  amplifier: number;
+  /** Ticks left, or -1 for an effect without an end. */
+  duration: number;
+  /** From a beacon or a conduit rather than a potion. */
+  ambient: boolean;
+}
+
+export interface WorldInfo {
+  /** Time of day in ticks, 0–23999: 0 is sunrise, 6000 noon, 18000 midnight. */
+  time: number;
+  /** Days since the world began. */
+  day: number;
+  weather: 'clear' | 'rain' | 'thunder';
+  /** The biome the player stands in, e.g. "minecraft:plains". */
+  biome: string;
+  /** Light at the player's feet, 0–15 each. Sky light ignores the time of day. */
+  light: { block: number; sky: number };
+}
+
+export interface BossBar {
+  id: string;
+  /** The name as plain text. */
+  name: string;
+  /** The name in the game's text format, colours included. */
+  json: unknown;
+  /** 0–1. */
+  progress: number;
+  color: 'pink' | 'blue' | 'red' | 'green' | 'yellow' | 'purple' | 'white';
+  overlay: 'progress' | 'notched_6' | 'notched_10' | 'notched_12' | 'notched_20';
+}
+
+export interface Sidebar {
+  /** The objective's name as plain text. */
+  title: string;
+  /** The objective's name in the game's text format. */
+  json: unknown;
+  /** At most 15, highest score first, as the game shows them. */
+  lines: SidebarLine[];
+}
+
+export interface SidebarLine {
+  /** The entry as plain text, with its team prefix and suffix. */
+  text: string;
+  /** The entry in the game's text format, colours included. */
+  json: unknown;
+  /** The score as the objective formats it; empty when it hides scores. */
+  score: string;
+}
+
+export interface ScreenTitle {
+  title: string;
+  subtitle: string | null;
 }
 
 export interface PostToGameLog {
