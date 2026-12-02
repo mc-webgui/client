@@ -1,6 +1,6 @@
 {
   "name": "@webgui/client",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "description": "One library for the WebGUI Minecraft mod: framework-agnostic core plus React, Vue and Svelte bindings.",
   "keywords": [
     "minecraft",

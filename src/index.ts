@@ -17,6 +17,7 @@ export type {
   PostToGameMessage,
   PostToGamePayload,
   WebGUIToast,
+  WebGUISoundOptions,
   WebGUIChatMessage,
 } from './types';
 
@@ -31,6 +32,7 @@ export {
   runCommand,
   respawn,
   showToast,
+  playSound,
   sendChat,
   resolvePlaceholders,
 } from './actions';

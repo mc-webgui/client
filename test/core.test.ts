@@ -178,6 +178,18 @@ describe('2.1.0 additions', () => {
     expect(() => actions.showToast({ title: 'x' })).not.toThrow();
   });
 
+  it('playSound reaches window.webgui, and is a no-op without it', async () => {
+    const actions = await import('../src/actions');
+    expect(() => actions.playSound('minecraft:ui.button.click')).not.toThrow();
+    const ns = installWebgui();
+    expect(() => actions.playSound('minecraft:ui.button.click')).not.toThrow();
+
+    const playSound = vi.fn();
+    Object.assign(ns, { playSound });
+    actions.playSound('minecraft:ui.button.click', { volume: 0.25 });
+    expect(playSound).toHaveBeenCalledWith('minecraft:ui.button.click', { volume: 0.25 });
+  });
+
   it('resolvePlaceholders passes through, and rejects without support', async () => {
     const { resolvePlaceholders } = await import('../src/actions');
     await expect(resolvePlaceholders(['player:name'])).rejects.toThrow(/2\.1\.0/);

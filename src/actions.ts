@@ -1,4 +1,4 @@
-import type { PostToGamePayload, WebGUIToast } from './types';
+import type { PostToGamePayload, WebGUISoundOptions, WebGUIToast } from './types';
 
 /**
  * Sends a message to the server, where it arrives as a page event.
@@ -55,6 +55,23 @@ export function respawn(): void {
 export function showToast(toast: WebGUIToast): void {
   if (typeof globalThis.window === 'undefined') return;
   globalThis.window.webgui?.showToast?.(toast);
+}
+
+/**
+ * Plays one of the game's sounds, such as `minecraft:ui.button.click`, under the player's
+ * own volume settings. Any sound the game knows works, including those a server resource
+ * pack adds; an unknown id is ignored. Twenty a second at most; the rest are dropped.
+ * Mod 2.6.0 and newer; a no-op before that and outside the mod.
+ *
+ * @param id the sound event id
+ * @param options volume 0–1 and pitch 0.5–2, both 1 by default
+ *
+ * @example
+ * button.onclick = () => playSound('minecraft:ui.button.click', { volume: 0.25 });
+ */
+export function playSound(id: string, options?: WebGUISoundOptions): void {
+  if (typeof globalThis.window === 'undefined') return;
+  globalThis.window.webgui?.playSound?.(id, options);
 }
 
 /**

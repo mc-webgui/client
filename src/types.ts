@@ -147,6 +147,14 @@ export interface WebGUIToast {
   duration?: number;
 }
 
+/** How {@link playSound} plays a sound. */
+export interface WebGUISoundOptions {
+  /** 0–1, 1 by default. The game's own buttons play their click at 0.25. */
+  volume?: number;
+  /** 0.5–2, 1 by default. */
+  pitch?: number;
+}
+
 /** One chat message, as the "webgui:chat" event delivers it to a page from a trusted origin. */
 export interface WebGUIChatMessage {
   /** The message as plain text. */
@@ -192,6 +200,8 @@ export interface WebGUINamespace {
   gameFont?: string;
   /** Shows a toast that outlives the page. Mod 2.1.0+. */
   showToast?: (toast: WebGUIToast) => void;
+  /** Plays a game sound under the player's volume settings. Mod 2.6.0+. */
+  playSound?: (id: string, options?: WebGUISoundOptions) => void;
   /** Says something in chat as the player; trusted origins only. Mod 2.1.0+. */
   sendChat?: (message: string) => void;
   /** Values of the server's shared placeholders. Mod 2.1.0+. */

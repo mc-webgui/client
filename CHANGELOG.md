@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.10.0 - 2026-12-02
+
+For WebGUI 2.6.0. A no-op against an older mod and outside it.
+
+### Added
+
+- **`playSound(id, { volume, pitch })`** — plays one of the game's sounds, such as
+  `minecraft:ui.button.click`, under the player's own volume settings. Volume 0–1 and pitch
+  0.5–2, both 1 by default; twenty a second at most.
+- React and Vue: `usePlaySound()`.
+
 ## 1.9.0 - 2026-12-01
 
 For WebGUI 2.1.0. Everything here is a no-op, or rejects, against an older mod, so a page

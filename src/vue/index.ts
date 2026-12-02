@@ -5,9 +5,9 @@ import {
   entityStore,
   type WebGUIStore,
 } from '../store';
-import { closeGui, postToGame, respawn, runCommand, sendChat, showToast } from '../actions';
+import { closeGui, playSound, postToGame, respawn, runCommand, sendChat, showToast } from '../actions';
 import { getToken, onWebGUIEvent } from '../utils';
-import type { PostToGamePayload, WebGUIClient, WebGUIDeath, WebGUIEntity, WebGUIToast } from '../types';
+import type { PostToGamePayload, WebGUIClient, WebGUIDeath, WebGUIEntity, WebGUISoundOptions, WebGUIToast } from '../types';
 
 /** Binds any core store to Vue's reactivity. Every composable below is this plus a name. */
 function useStore<T>(store: WebGUIStore<T>): Readonly<Ref<T | null>> {
@@ -87,6 +87,11 @@ export function useRespawn(): () => void {
 /** {@link showToast}, for symmetry with the React entry point. */
 export function useShowToast(): (toast: WebGUIToast) => void {
   return showToast;
+}
+
+/** {@link playSound}, for symmetry with the React entry point. */
+export function usePlaySound(): (id: string, options?: WebGUISoundOptions) => void {
+  return playSound;
 }
 
 /** {@link sendChat}, for symmetry with the React entry point. */
