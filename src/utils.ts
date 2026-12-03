@@ -1,4 +1,4 @@
-import type { WebGUIChatMessage } from './types';
+import type { WebGUIChatMessage, WebGUIScreen } from './types';
 
 /** Whether this page is running inside the mod's browser rather than a normal tab. */
 export function isInMod(): boolean {
@@ -99,4 +99,12 @@ export async function loadGameFont(): Promise<string | null> {
   }
   await globalThis.document.fonts?.load('16px Minecraft');
   return 'Minecraft';
+}
+
+/**
+ * The screen in the world this page is on, or null when it is on the player's own screen
+ * (a GUI or the HUD) or not in the game at all. Mod 2.7.0+.
+ */
+export function worldScreen(): WebGUIScreen | null {
+  return globalThis.window?.webgui?.screen ?? null;
 }

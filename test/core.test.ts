@@ -254,3 +254,19 @@ describe('loadGameFont', () => {
     link.remove();
   });
 });
+
+describe('worldScreen', () => {
+  it('is null outside the mod and on the player\'s own screen', async () => {
+    const { worldScreen } = await import('../src/utils');
+    expect(worldScreen()).toBeNull();
+    installWebgui();
+    expect(worldScreen()).toBeNull();
+  });
+
+  it('returns the screen a page is on', async () => {
+    const ns = installWebgui();
+    Object.assign(ns, { screen: { id: 'lobby', width: 3.2, height: 1.8 } });
+    const { worldScreen } = await import('../src/utils');
+    expect(worldScreen()).toEqual({ id: 'lobby', width: 3.2, height: 1.8 });
+  });
+});
