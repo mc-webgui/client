@@ -1,5 +1,19 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { installWebgui, makeClient, makeDeath, makeEntity, emitClient, emitDeath, emitEntity } from './helpers';
+import {
+  installHotkeys,
+  installWebgui,
+  makeBlock,
+  makeClient,
+  makeDeath,
+  makeEntity,
+  makeItem,
+  emitBlock,
+  emitClient,
+  emitDeath,
+  emitEntity,
+  emitHotkey,
+  emitItem,
+} from './helpers';
 
 beforeEach(() => {
   vi.resetModules();
@@ -268,5 +282,117 @@ describe('worldScreen', () => {
     Object.assign(ns, { screen: { id: 'lobby', width: 3.2, height: 1.8 } });
     const { worldScreen } = await import('../src/utils');
     expect(worldScreen()).toEqual({ id: 'lobby', width: 3.2, height: 1.8 });
+  });
+});
+
+describe('block and item context', () => {
+  it('start null and follow their events', async () => {
+    const { blockStore, itemStore } = await import('../src/store');
+    expect(blockStore.get()).toBeNull();
+    expect(itemStore.get()).toBeNull();
+
+    const block = makeBlock();
+    emitBlock(block);
+    expect(blockStore.get()).toEqual(block);
+    emitBlock(null);
+    expect(blockStore.get()).toBeNull();
+
+    const item = makeItem({ count: 3 });
+    emitItem(item);
+    expect(itemStore.get()).toEqual(item);
+    emitItem(null);
+    expect(itemStore.get()).toBeNull();
+  });
+
+  it('seed from window.webgui', async () => {
+    installWebgui({ entity: null, block: makeBlock(), item: null });
+    const { blockStore, itemStore, entityStore } = await import('../src/store');
+    expect(blockStore.get()?.id).toBe('minecraft:lectern');
+    expect(blockStore.get()?.pos).toEqual({ x: 10, y: 64, z: -3 });
+    expect(itemStore.get()).toBeNull();
+    expect(entityStore.get()).toBeNull();
+  });
+
+  it('stay null on a mod that does not send them', async () => {
+    installWebgui({ entity: makeEntity() });
+    const { blockStore, itemStore } = await import('../src/store');
+    expect(blockStore.get()).toBeNull();
+    expect(itemStore.get()).toBeNull();
+  });
+});
+
+describe('hotkeys', () => {
+  it('registerHotkey resolves false outside the mod and on an older mod', async () => {
+    const { registerHotkey, unregisterHotkey } = await import('../src/actions');
+    await expect(registerHotkey({ id: 'map', key: 'M' })).resolves.toBe(false);
+    expect(() => unregisterHotkey('map')).not.toThrow();
+
+    installWebgui();
+    await expect(registerHotkey({ id: 'map', key: 'M' })).resolves.toBe(false);
+    expect(() => unregisterHotkey('map')).not.toThrow();
+  });
+
+  it('registerHotkey and unregisterHotkey reach window.webgui', async () => {
+    const ns = installWebgui();
+    const fns = installHotkeys(ns, (h) => h.key !== 'Escape');
+    const { registerHotkey, unregisterHotkey } = await import('../src/actions');
+
+    await expect(registerHotkey({ id: 'map', key: 'M', description: 'Open the map' })).resolves.toBe(true);
+    expect(fns.registerHotkey).toHaveBeenCalledWith({ id: 'map', key: 'M', description: 'Open the map' });
+
+    await expect(registerHotkey({ id: 'menu', key: 'Escape' })).resolves.toBe(false);
+    expect(fns.registerHotkey).toHaveBeenLastCalledWith({ id: 'menu', key: 'Escape' });
+
+    unregisterHotkey('map');
+    expect(fns.unregisterHotkey).toHaveBeenCalledWith('map');
+  });
+
+  it('registerHotkey resolves false rather than rejecting or throwing', async () => {
+    const ns = installWebgui();
+    const { registerHotkey } = await import('../src/actions');
+
+    Object.assign(ns, { registerHotkey: vi.fn(() => Promise.reject(new Error('gone'))) });
+    await expect(registerHotkey({ id: 'map', key: 'M' })).resolves.toBe(false);
+
+    Object.assign(ns, {
+      registerHotkey: vi.fn(() => {
+        throw new Error('broken');
+      }),
+    });
+    await expect(registerHotkey({ id: 'map', key: 'M' })).resolves.toBe(false);
+  });
+
+  it('onHotkey hears only its own id, presses and releases', async () => {
+    const { onHotkey } = await import('../src/utils');
+    const press = vi.fn();
+    const release = vi.fn();
+    const off = onHotkey('map', press, release);
+
+    emitHotkey('map');
+    emitHotkey('other');
+    expect(press).toHaveBeenCalledTimes(1);
+    expect(press).toHaveBeenCalledWith({ id: 'map' });
+    expect(release).not.toHaveBeenCalled();
+
+    emitHotkey('map', true);
+    emitHotkey('other', true);
+    expect(release).toHaveBeenCalledTimes(1);
+    expect(press).toHaveBeenCalledTimes(1);
+
+    off();
+    emitHotkey('map');
+    emitHotkey('map', true);
+    expect(press).toHaveBeenCalledTimes(1);
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+
+  it('onHotkey works without a release handler', async () => {
+    const { onHotkey } = await import('../src/utils');
+    const press = vi.fn();
+    const off = onHotkey('map', press);
+    expect(() => emitHotkey('map', true)).not.toThrow();
+    emitHotkey('map');
+    expect(press).toHaveBeenCalledTimes(1);
+    off();
   });
 });

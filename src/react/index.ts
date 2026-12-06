@@ -1,15 +1,39 @@
-import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
+  blockStore,
   clientStore,
   deathStore,
   entityStore,
+  itemStore,
   selectorStore,
   type WebGUIStore,
 } from '../store';
-import { closeGui, hideVanilla, playSound, postToGame, respawn, runCommand, sendChat, showToast } from '../actions';
-import { getToken, onWebGUIEvent } from '../utils';
-import { useEffect } from 'react';
-import type { PostToGamePayload, VanillaHudElement, WebGUIClient, WebGUIDeath, WebGUIEntity, WebGUISoundOptions, WebGUIToast } from '../types';
+import {
+  closeGui,
+  hideVanilla,
+  playSound,
+  postToGame,
+  registerHotkey,
+  respawn,
+  runCommand,
+  sendChat,
+  showToast,
+  unregisterHotkey,
+} from '../actions';
+import { getToken, onHotkey, onWebGUIEvent } from '../utils';
+import type {
+  PostToGamePayload,
+  VanillaHudElement,
+  WebGUIBlock,
+  WebGUIClient,
+  WebGUIDeath,
+  WebGUIEntity,
+  WebGUIHotkeyEvent,
+  WebGUIHotkeyOptions,
+  WebGUIItem,
+  WebGUISoundOptions,
+  WebGUIToast,
+} from '../types';
 
 /** Binds any core store to React. Every hook below is this plus a name. */
 function useStore<T>(store: WebGUIStore<T>): T | null {
@@ -29,11 +53,27 @@ export function useWebGUIClient(): WebGUIClient | null {
 }
 
 /**
- * The entity the player right-clicked to open this GUI, or null when it was opened by
- * command.
+ * The entity the player right-clicked to open this GUI, or null when it was opened another
+ * way.
  */
 export function useWebGUIEntity(): WebGUIEntity | null {
   return useStore(entityStore);
+}
+
+/**
+ * The block this GUI was opened from, when the server bound a page to it, or null when it
+ * was opened another way. Mod 2.9.0+.
+ */
+export function useWebGUIBlock(): WebGUIBlock | null {
+  return useStore(blockStore);
+}
+
+/**
+ * The item this GUI was opened from, when the server bound a page to it, or null when it
+ * was opened another way. Mod 2.9.0+.
+ */
+export function useWebGUIItem(): WebGUIItem | null {
+  return useStore(itemStore);
 }
 
 /**
@@ -110,6 +150,57 @@ export function useHideVanilla(elements: VanillaHudElement[]): void {
     hideVanilla(key ? (key.split(',') as VanillaHudElement[]) : []);
     return () => hideVanilla([]);
   }, [key]);
+}
+
+/**
+ * Binds a key for as long as the component is mounted: calls `onPress` on each press and
+ * `options.onRelease` on each release, while no game screen is open. Registers again when
+ * `id`, `key` or `options.description` change, and unregisters on unmount. The handlers can
+ * change freely without registering again.
+ *
+ * Returns whether the key is bound: false until the game confirms it, and false when it
+ * refuses (see {@link registerHotkey}), outside the mod and with a mod older than
+ * 2.9.0. Only the HUD page can register hotkeys.
+ *
+ * @example
+ * function Minimap() {
+ *   const [big, setBig] = useState(false);
+ *   const bound = useHotkey('minimap', 'M', () => setBig((b) => !b), { description: 'Enlarge the map' });
+ *   ...
+ * }
+ */
+export function useHotkey(
+  id: string,
+  key: string,
+  onPress: (event: WebGUIHotkeyEvent) => void,
+  options: WebGUIHotkeyOptions = {},
+): boolean {
+  const [registered, setRegistered] = useState(false);
+  const handlers = useRef({ onPress, onRelease: options.onRelease });
+  useEffect(() => {
+    handlers.current = { onPress, onRelease: options.onRelease };
+  });
+  const description = options.description;
+
+  useEffect(() => {
+    let active = true;
+    setRegistered(false);
+    const off = onHotkey(
+      id,
+      (e) => handlers.current.onPress(e),
+      (e) => handlers.current.onRelease?.(e),
+    );
+    registerHotkey({ id, key, description }).then((ok) => {
+      if (active) setRegistered(ok);
+    });
+    return () => {
+      active = false;
+      off();
+      unregisterHotkey(id);
+    };
+  }, [id, key, description]);
+
+  return registered;
 }
 
 /** A stable {@link sendChat}. */

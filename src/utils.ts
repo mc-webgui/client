@@ -1,4 +1,4 @@
-import type { WebGUIChatMessage, WebGUIScreen } from './types';
+import type { WebGUIChatMessage, WebGUIHotkeyEvent, WebGUIScreen } from './types';
 
 /** Whether this page is running inside the mod's browser rather than a normal tab. */
 export function isInMod(): boolean {
@@ -67,6 +67,32 @@ export function gameAsset(id: string): string | null {
  */
 export function onChat(handler: (message: WebGUIChatMessage) => void): () => void {
   return onWebGUIEvent('chat', handler);
+}
+
+/**
+ * Calls `onPress` each time the key registered under `id` is pressed, and `onRelease`, if
+ * given, each time it is released. Register the key first with `registerHotkey`; this only
+ * listens. Mod 2.9.0 and newer.
+ *
+ * @returns an unsubscribe function
+ */
+export function onHotkey(
+  id: string,
+  onPress: (event: WebGUIHotkeyEvent) => void,
+  onRelease?: (event: WebGUIHotkeyEvent) => void,
+): () => void {
+  const offPress = onWebGUIEvent<WebGUIHotkeyEvent | null>('hotkey', (e) => {
+    if (e?.id === id) onPress(e);
+  });
+  const offRelease = onRelease
+    ? onWebGUIEvent<WebGUIHotkeyEvent | null>('hotkeyup', (e) => {
+        if (e?.id === id) onRelease(e);
+      })
+    : () => {};
+  return () => {
+    offPress();
+    offRelease();
+  };
 }
 
 /**

@@ -219,7 +219,10 @@ export interface PostToGameMessage {
 
 export type PostToGamePayload = PostToGameLog | PostToGameMessage | string;
 
-/** The entity a player right-clicked to open the current GUI. Null when opened via command. */
+/**
+ * The entity a player right-clicked to open the current GUI. Null when the page was opened
+ * another way: by command, from a block or from an item.
+ */
 export interface WebGUIEntity {
   /** Entity UUID */
   uuid: string;
@@ -228,6 +231,60 @@ export interface WebGUIEntity {
   /** Custom name if set, otherwise the entity type's display name */
   name: string;
   pos: Vec3;
+}
+
+/**
+ * The block a player used to open the current GUI, when the server bound a page to it. Null
+ * when the page was opened another way. Mod 2.9.0+.
+ */
+export interface WebGUIBlock {
+  /** Registry id, e.g. "minecraft:lectern". */
+  id: string;
+  /** Whole block coordinates. */
+  pos: Vec3;
+  /** Namespaced dimension key, e.g. "minecraft:overworld". */
+  dimension: string;
+}
+
+/**
+ * The item a player used to open the current GUI, when the server bound a page to it. Null
+ * when the page was opened another way. Mod 2.9.0+.
+ */
+export interface WebGUIItem {
+  /** Registry id, e.g. "minecraft:compass". */
+  id: string;
+  /** The name shown in the tooltip: the custom name if it has one. */
+  name: string;
+  count: number;
+}
+
+/** A key the HUD page asks the game to report; see {@link registerHotkey}. */
+export interface WebGUIHotkey {
+  /** The page's own name for it, delivered back with every press and release. */
+  id: string;
+  /**
+   * The key, case-insensitive: a letter `"J"`, a digit `"7"`, `"F1"`–`"F25"`, `"Tab"`,
+   * `"Space"`, `"Enter"`, `"Backspace"`, `"Insert"`, `"Delete"`, `"Home"`, `"End"`,
+   * `"PageUp"`, `"PageDown"`, `"ArrowUp"`, `"ArrowDown"`, `"ArrowLeft"`, `"ArrowRight"`, or
+   * the `KeyboardEvent.code` spellings `"KeyJ"`, `"Digit7"` and `"Numpad0"`–`"Numpad9"`.
+   */
+  key: string;
+  /** What the key does, in words a player understands. */
+  description?: string;
+}
+
+/** Payload of the "webgui:hotkey" and "webgui:hotkeyup" events. */
+export interface WebGUIHotkeyEvent {
+  /** The id the page registered the key under. */
+  id: string;
+}
+
+/** The optional part of `useHotkey` in the React, Vue and Svelte entry points. */
+export interface WebGUIHotkeyOptions {
+  /** What the key does, in words a player understands. */
+  description?: string;
+  /** Called each time the key is released. */
+  onRelease?: (event: WebGUIHotkeyEvent) => void;
 }
 
 /**
@@ -324,6 +381,10 @@ export interface WebGUINamespace {
   screen?: WebGUIScreen;
   /** Set when the GUI was opened by interacting with an entity; null otherwise. */
   entity?: WebGUIEntity | null;
+  /** Set when the GUI was opened from a block the server bound a page to; null otherwise. Mod 2.9.0+. */
+  block?: WebGUIBlock | null;
+  /** Set when the GUI was opened from an item the server bound a page to; null otherwise. Mod 2.9.0+. */
+  item?: WebGUIItem | null;
   postToGame: (payload: PostToGamePayload) => void;
   closeGui: () => void;
   /** Respawns the player. Only meaningful on the page that replaced the death screen. */
@@ -347,6 +408,10 @@ export interface WebGUINamespace {
   playSound?: (id: string, options?: WebGUISoundOptions) => void;
   /** Says something in chat as the player; trusted origins only. Mod 2.1.0+. */
   sendChat?: (message: string) => void;
+  /** Asks the game to report a key to the HUD page; resolves whether it will. Mod 2.9.0+. */
+  registerHotkey?: (hotkey: WebGUIHotkey) => Promise<boolean>;
+  /** Stops reporting a key registered with registerHotkey. Mod 2.9.0+. */
+  unregisterHotkey?: (id: string) => void;
   /** Values of the server's shared placeholders. Mod 2.1.0+. */
   resolvePlaceholders?: (keys: string[]) => Promise<Record<string, string | null>>;
   /** @internal handler registry used by on/off */
@@ -362,6 +427,10 @@ declare global {
   interface WindowEventMap {
     'webgui:client': CustomEvent<WebGUIClient>;
     'webgui:entity': CustomEvent<WebGUIEntity | null>;
+    'webgui:block': CustomEvent<WebGUIBlock | null>;
+    'webgui:item': CustomEvent<WebGUIItem | null>;
+    'webgui:hotkey': CustomEvent<WebGUIHotkeyEvent>;
+    'webgui:hotkeyup': CustomEvent<WebGUIHotkeyEvent>;
     'webgui:death': CustomEvent<WebGUIDeath>;
     'webgui:chat': CustomEvent<WebGUIChatMessage>;
   }

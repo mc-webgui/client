@@ -1,13 +1,48 @@
-import { computed, onScopeDispose, shallowRef, type ComputedRef, type Ref } from 'vue';
+import { computed, onScopeDispose, ref, shallowRef, unref, watch, type ComputedRef, type Ref } from 'vue';
 import {
+  blockStore,
   clientStore,
   deathStore,
   entityStore,
+  itemStore,
   type WebGUIStore,
 } from '../store';
-import { closeGui, hideVanilla, playSound, postToGame, respawn, runCommand, sendChat, showToast } from '../actions';
-import { getToken, onWebGUIEvent } from '../utils';
-import type { PostToGamePayload, VanillaHudElement, WebGUIClient, WebGUIDeath, WebGUIEntity, WebGUISoundOptions, WebGUIToast } from '../types';
+import {
+  closeGui,
+  hideVanilla,
+  playSound,
+  postToGame,
+  registerHotkey,
+  respawn,
+  runCommand,
+  sendChat,
+  showToast,
+  unregisterHotkey,
+} from '../actions';
+import { getToken, onHotkey, onWebGUIEvent } from '../utils';
+import type {
+  PostToGamePayload,
+  VanillaHudElement,
+  WebGUIBlock,
+  WebGUIClient,
+  WebGUIDeath,
+  WebGUIEntity,
+  WebGUIHotkeyEvent,
+  WebGUIHotkeyOptions,
+  WebGUIItem,
+  WebGUISoundOptions,
+  WebGUIToast,
+} from '../types';
+
+/**
+ * A plain value, a ref or a getter. Vue 3.3 ships the same type as `MaybeRefOrGetter`; it is
+ * spelled out here so the entry point keeps working on older 3.x releases.
+ */
+type MaybeRefOrGetter<T> = T | Ref<T> | (() => T);
+
+function resolve<T>(source: MaybeRefOrGetter<T>): T {
+  return typeof source === 'function' ? (source as () => T)() : unref(source);
+}
 
 /** Binds any core store to Vue's reactivity. Every composable below is this plus a name. */
 function useStore<T>(store: WebGUIStore<T>): Readonly<Ref<T | null>> {
@@ -25,11 +60,27 @@ export function useWebGUIClient(): Readonly<Ref<WebGUIClient | null>> {
 }
 
 /**
- * The entity the player right-clicked to open this GUI, or null when it was opened by
- * command.
+ * The entity the player right-clicked to open this GUI, or null when it was opened another
+ * way.
  */
 export function useWebGUIEntity(): Readonly<Ref<WebGUIEntity | null>> {
   return useStore(entityStore);
+}
+
+/**
+ * The block this GUI was opened from, when the server bound a page to it, or null when it
+ * was opened another way. Mod 2.9.0+.
+ */
+export function useWebGUIBlock(): Readonly<Ref<WebGUIBlock | null>> {
+  return useStore(blockStore);
+}
+
+/**
+ * The item this GUI was opened from, when the server bound a page to it, or null when it
+ * was opened another way. Mod 2.9.0+.
+ */
+export function useWebGUIItem(): Readonly<Ref<WebGUIItem | null>> {
+  return useStore(itemStore);
 }
 
 /**
@@ -101,6 +152,49 @@ export function usePlaySound(): (id: string, options?: WebGUISoundOptions) => vo
 export function useHideVanilla(elements: VanillaHudElement[]): void {
   hideVanilla(elements);
   onScopeDispose(() => hideVanilla([]));
+}
+
+/**
+ * Binds a key for as long as the surrounding effect scope lives (the component, in
+ * `<script setup>`): calls `onPress` on each press and `options.onRelease` on each release,
+ * while no game screen is open. `id` and `key` may be refs or getters; the key is registered
+ * again when they change, and unregistered when the scope is disposed.
+ *
+ * Returns a ref that says whether the key is bound: false until the game confirms it, and
+ * false when it refuses (see {@link registerHotkey}), outside the mod and with a mod
+ * older than 2.9.0. Only the HUD page can register hotkeys.
+ *
+ * @example
+ * const big = ref(false);
+ * const bound = useHotkey('minimap', 'M', () => (big.value = !big.value), { description: 'Enlarge the map' });
+ */
+export function useHotkey(
+  id: MaybeRefOrGetter<string>,
+  key: MaybeRefOrGetter<string>,
+  onPress: (event: WebGUIHotkeyEvent) => void,
+  options: WebGUIHotkeyOptions = {},
+): Readonly<Ref<boolean>> {
+  const registered = ref(false);
+  watch(
+    // Two sources rather than one getter returning a pair: Vue compares each separately,
+    // so a getter that re-runs with the same values does not register the key again.
+    [() => resolve(id), () => resolve(key)],
+    ([currentId, currentKey], _previous, onCleanup) => {
+      let active = true;
+      registered.value = false;
+      const off = onHotkey(currentId, onPress, options.onRelease);
+      registerHotkey({ id: currentId, key: currentKey, description: options.description }).then((ok) => {
+        if (active) registered.value = ok;
+      });
+      onCleanup(() => {
+        active = false;
+        off();
+        unregisterHotkey(currentId);
+      });
+    },
+    { immediate: true },
+  );
+  return registered;
 }
 
 /** {@link sendChat}, for symmetry with the React entry point. */

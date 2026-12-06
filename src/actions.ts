@@ -1,4 +1,4 @@
-import type { PostToGamePayload, VanillaHudElement, WebGUISoundOptions, WebGUIToast } from './types';
+import type { PostToGamePayload, VanillaHudElement, WebGUIHotkey, WebGUISoundOptions, WebGUIToast } from './types';
 
 /**
  * Sends a message to the server, where it arrives as a page event.
@@ -89,6 +89,49 @@ export function playSound(id: string, options?: WebGUISoundOptions): void {
 export function hideVanilla(elements: VanillaHudElement[]): void {
   if (typeof globalThis.window === 'undefined') return;
   globalThis.window.webgui?.hideVanilla?.(elements);
+}
+
+/**
+ * Asks the game to report a key to this page, even though a HUD page never has focus. Each
+ * press then fires `webgui:hotkey` and each release `webgui:hotkeyup`, with `{ id }`, while
+ * no game screen is open; listen with {@link onHotkey}.
+ *
+ * Resolves true once the key is bound, and false when it is not: the key name is unknown,
+ * the key is already bound to one of the game's own controls, the player switched page
+ * hotkeys off, the page is not the HUD (only the HUD page can register), outside the mod
+ * and with a mod older than 2.9.0. Never rejects.
+ *
+ * Registrations end when the HUD page closes, navigates or reloads, and when the player
+ * leaves the server.
+ *
+ * @example
+ * if (await registerHotkey({ id: 'map', key: 'M', description: 'Open the map' })) {
+ *   onHotkey('map', () => toggleMap());
+ * }
+ */
+export function registerHotkey(hotkey: WebGUIHotkey): Promise<boolean> {
+  const register =
+    typeof globalThis.window === 'undefined' ? undefined : globalThis.window.webgui?.registerHotkey;
+  if (!register) return Promise.resolve(false);
+  const request: WebGUIHotkey = { id: hotkey.id, key: hotkey.key };
+  if (hotkey.description !== undefined) request.description = hotkey.description;
+  try {
+    return Promise.resolve(register(request)).then(
+      (ok) => ok === true,
+      () => false,
+    );
+  } catch {
+    return Promise.resolve(false);
+  }
+}
+
+/**
+ * Stops reporting a key registered with {@link registerHotkey}. Mod 2.9.0 and newer; a
+ * no-op before that, outside the mod and for an id that is not registered.
+ */
+export function unregisterHotkey(id: string): void {
+  if (typeof globalThis.window === 'undefined') return;
+  globalThis.window.webgui?.unregisterHotkey?.(id);
 }
 
 /**
