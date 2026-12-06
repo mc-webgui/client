@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.13.0 - 2026-12-06
+## 1.13.0 - 2026-12-07
 
 For WebGUI 2.10.0. The new functions talk to WebGUI's Paper plugin, and the permission ones also to
 the mod on a server with LuckPerms; a server without them answers nothing, and the promises reject
