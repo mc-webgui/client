@@ -131,3 +131,24 @@ export function installHotkeys(
   Object.assign(ns, fns);
   return fns;
 }
+
+/** Fires what the mod fires when the server's plugin sends something on a channel. */
+export function serverReply(channel: string, data: Record<string, unknown>): void {
+  window.dispatchEvent(new CustomEvent(`webgui:${channel}`, { detail: data }));
+}
+
+/**
+ * Installs a fake `window.webgui` whose server answers each request (with its id) with what
+ * `answer` returns for it, or not at all for undefined.
+ */
+export function installServer(
+  answer: (request: Record<string, unknown>) => Record<string, unknown> | undefined,
+): ReturnType<typeof installWebgui> {
+  const ns = installWebgui();
+  ns.postToGame.mockImplementation((payload: PostToGamePayload) => {
+    const request = payload as unknown as Record<string, unknown>;
+    const out = answer(request);
+    if (out) queueMicrotask(() => serverReply(String(request.channel), { ...out, id: request.id }));
+  });
+  return ns;
+}

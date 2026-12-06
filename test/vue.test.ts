@@ -12,6 +12,8 @@ import {
   emitDeath,
   emitHotkey,
   emitItem,
+  installServer,
+  serverReply,
 } from './helpers';
 
 /** Lets the promise registerHotkey returned settle. */
@@ -153,5 +155,17 @@ describe('vue bindings', () => {
     const mod = await import('../src/vue/index');
     expect(typeof mod.respawn).toBe('function');
     expect(typeof mod.getToken).toBe('function');
+  });
+
+  it('useQuests loads the quests and asks again when they change', async () => {
+    let n = 0;
+    installServer(() => ({ ok: true, source: 'quests', quests: [{ id: `q${++n}` }] }));
+    const { useQuests } = await import('../src/vue/index');
+    const { value: quests, stop } = inScope(() => useQuests());
+    expect(quests.value.loading).toBe(true);
+    await vi.waitFor(() => expect(quests.value.data?.quests[0].id).toBe('q1'));
+    serverReply('webgui:quests', { op: 'changed' });
+    await vi.waitFor(() => expect(quests.value.data?.quests[0].id).toBe('q2'));
+    stop();
   });
 });

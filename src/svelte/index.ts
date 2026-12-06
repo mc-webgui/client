@@ -10,7 +10,18 @@ import {
 } from '../store';
 import { registerHotkey, unregisterHotkey } from '../actions';
 import { onHotkey } from '../utils';
+import {
+  remoteLoading,
+  watchBalance,
+  watchPermissions,
+  watchQuests,
+  watchRank,
+  type WebGUIRemote,
+} from '../integrations';
 import type {
+  WebGUIBalance,
+  WebGUIQuestLog,
+  WebGUIRank,
   WebGUIBlock,
   WebGUIClient,
   WebGUIDeath,
@@ -110,6 +121,35 @@ export function webguiHotkey(
       unregisterHotkey(id);
     };
   });
+}
+
+/** A core `watch*` function as a store: it follows the value while the store has subscribers. */
+function remote<T>(start: (handler: (state: WebGUIRemote<T>) => void) => () => void): Readable<WebGUIRemote<T>> {
+  return readable<WebGUIRemote<T>>(remoteLoading(), (set) => start(set));
+}
+
+/**
+ * The player's balance through Vault, kept up to date after purchases.
+ *
+ * @example
+ * <script>
+ *   import { webguiBalance } from '@webgui/client/svelte';
+ * </script>
+ * <span>{$webguiBalance.data?.formatted ?? '...'}</span>
+ */
+export const webguiBalance: Readable<WebGUIRemote<WebGUIBalance>> = remote(watchBalance);
+
+/** The player's LuckPerms groups, prefix, suffix and meta, kept up to date. */
+export const webguiRank: Readable<WebGUIRemote<WebGUIRank>> = remote(watchRank);
+
+/** The player's quests, asked again each time one changes. */
+export function webguiQuests(options: { completed?: boolean } = {}): Readable<WebGUIRemote<WebGUIQuestLog>> {
+  return remote((handler) => watchQuests(handler, options));
+}
+
+/** Whether the player has each permission, asked again when their permissions change. */
+export function webguiPermissions(permissions: string[]): Readable<WebGUIRemote<Record<string, boolean>>> {
+  return remote((handler) => watchPermissions(permissions, handler));
 }
 
 /** Alias of {@link getToken}, named for Svelte's non-hook style. */

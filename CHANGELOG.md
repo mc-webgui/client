@@ -1,5 +1,36 @@
 # Changelog
 
+## 1.13.0 - 2026-12-07
+
+For WebGUI 2.10.0. The new functions talk to WebGUI's Paper plugin, and the permission ones also to
+the mod on a server with LuckPerms; a server without them answers nothing, and the promises reject
+with `no_answer`.
+
+### Added
+
+- **Server plugins, from the page.** Functions that ask the server's plugins through WebGUI and
+  resolve with the answer:
+  - Vault: `getBalance()`, `getProducts()`, `buy(productId)` and `onBalanceChange(fn)`.
+  - LuckPerms: `hasPermissions(list)`, `hasPermission(name)`, `getRank()` and
+    `onPermissionsChange(fn)`.
+  - Velocity and BungeeCord: `getServers()` and `connect(server)`.
+  - AuthMe: `getAuthStatus()`, `login(password)` and `register(password, email?)`.
+  - Quests and BetonQuest: `getQuests({ completed? })` and `onQuestsChange(fn)`.
+  - A failure rejects with `WebGUIRequestError`, whose `code` is the server's reason, `no_answer`
+    or `not_in_mod`, and whose `reply` is what the server sent.
+  - `request(channel, payload, timeoutMs?)`, the request these are built on.
+- **Live values.** `watchBalance`, `watchRank`, `watchPermissions` and `watchQuests` load a value and
+  load it again whenever the server says it changed, as `WebGUIRemote` (`{ data, error, loading }`).
+  React and Vue: `useBalance()`, `useRank()`, `usePermissions(list)`, `usePermission(name)` and
+  `useQuests()`. Svelte: `webguiBalance`, `webguiRank`, `webguiPermissions(list)` and
+  `webguiQuests()`.
+- `WebGUIEntity` fields for WebGUI 2.10.0's Paper plugin: `npcId` and `npcName` for a page bound
+  to a Citizens NPC, and `kind: "region"`, `region`, `world` and `trigger` for a page a WorldGuard
+  region opened. The region one has none of the entity fields.
+- Types: `WebGUIBalance`, `WebGUIProduct`, `WebGUIPurchase`, `WebGUIGroup`, `WebGUIRank`,
+  `WebGUIProxyServer`, `WebGUIServerList`, `WebGUIAuthStatus`, `WebGUIQuest`,
+  `WebGUIQuestObjective`, `WebGUIQuestLog` and `WebGUIRemote`.
+
 ## 1.12.0 - 2026-12-06
 
 For WebGUI 2.9.0. Against an older mod `blockStore` and `itemStore` stay null,

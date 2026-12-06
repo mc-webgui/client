@@ -12,6 +12,7 @@ import {
   emitDeath,
   emitHotkey,
   emitItem,
+  installServer,
 } from './helpers';
 
 /** Lets the promise registerHotkey returned settle. */
@@ -145,5 +146,15 @@ describe('svelte bindings', () => {
     const mod = await import('../src/svelte/index');
     expect(typeof mod.webguiToken).toBe('function');
     expect(typeof mod.runCommand).toBe('function');
+  });
+
+  it('webguiRank follows the rank while subscribed', async () => {
+    installServer(() => ({ ok: true, primaryGroup: 'vip', groups: [], prefix: null, suffix: null, meta: {} }));
+    const { webguiRank } = await import('../src/svelte/index');
+    const seen: Array<string | undefined> = [];
+    const off = webguiRank.subscribe((s) => seen.push(s.data?.primaryGroup));
+    expect(seen).toEqual([undefined]);
+    await vi.waitFor(() => expect(seen).toEqual([undefined, 'vip']));
+    off();
   });
 });

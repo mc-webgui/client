@@ -21,7 +21,18 @@ import {
   unregisterHotkey,
 } from '../actions';
 import { getToken, onHotkey, onWebGUIEvent } from '../utils';
+import {
+  remoteLoading,
+  watchBalance,
+  watchPermissions,
+  watchQuests,
+  watchRank,
+  type WebGUIRemote,
+} from '../integrations';
 import type {
+  WebGUIBalance,
+  WebGUIQuestLog,
+  WebGUIRank,
   PostToGamePayload,
   VanillaHudElement,
   WebGUIBlock,
@@ -226,6 +237,61 @@ export function useWebGUIEvent<T = unknown>(
   handler: (data: T) => void,
 ): void {
   useEffect(() => onWebGUIEvent<T>(eventName, handler), [eventName, handler]);
+}
+
+/** Runs a core `watch*` function for the lifetime of the component, keyed by `key`. */
+function useRemote<T>(
+  key: string,
+  start: (handler: (state: WebGUIRemote<T>) => void) => () => void,
+): WebGUIRemote<T> {
+  const [state, setState] = useState<WebGUIRemote<T>>(remoteLoading);
+  const begin = useRef(start);
+  begin.current = start;
+  useEffect(() => begin.current(setState), [key]);
+  return state;
+}
+
+/**
+ * The player's balance through Vault, kept up to date after purchases.
+ *
+ * @example
+ * const { data } = useBalance();
+ * return <span>{data?.formatted ?? '...'}</span>;
+ */
+export function useBalance(): WebGUIRemote<WebGUIBalance> {
+  return useRemote('balance', watchBalance);
+}
+
+/**
+ * The player's quests, asked again each time one changes.
+ *
+ * @example
+ * const { data } = useQuests();
+ * return <ul>{data?.quests.map((q) => <li key={q.id}>{q.name}</li>)}</ul>;
+ */
+export function useQuests(options: { completed?: boolean } = {}): WebGUIRemote<WebGUIQuestLog> {
+  const completed = options.completed === true;
+  return useRemote(`quests:${completed}`, (handler) => watchQuests(handler, { completed }));
+}
+
+/** The player's LuckPerms groups, prefix, suffix and meta, kept up to date. */
+export function useRank(): WebGUIRemote<WebGUIRank> {
+  return useRemote('rank', watchRank);
+}
+
+/** Whether the player has each permission, asked again when their permissions change. */
+export function usePermissions(permissions: string[]): WebGUIRemote<Record<string, boolean>> {
+  const key = permissions.join('\n');
+  return useRemote(`permissions:${key}`, (handler) => watchPermissions(key ? key.split('\n') : [], handler));
+}
+
+/**
+ * Whether the player has a permission: null until the server answers, and while it cannot.
+ * For showing and hiding things only; the server must still check on the action.
+ */
+export function usePermission(permission: string): boolean | null {
+  const { data } = usePermissions([permission]);
+  return data ? data[permission] === true : null;
 }
 
 export * from '../index';

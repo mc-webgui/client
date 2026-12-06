@@ -222,6 +222,9 @@ export type PostToGamePayload = PostToGameLog | PostToGameMessage | string;
 /**
  * The entity a player right-clicked to open the current GUI. Null when the page was opened
  * another way: by command, from a block or from an item.
+ *
+ * WebGUI's Paper plugin also uses it for a page bound to a WorldGuard region (2.10.0+). That one
+ * has `kind: "region"`, `region`, `world` and `trigger`, and none of the entity fields.
  */
 export interface WebGUIEntity {
   /** Entity UUID */
@@ -231,6 +234,18 @@ export interface WebGUIEntity {
   /** Custom name if set, otherwise the entity type's display name */
   name: string;
   pos: Vec3;
+  /** The Citizens NPC id, for a page bound to an NPC on Paper. WebGUI 2.10.0+. */
+  npcId?: number;
+  /** The Citizens NPC's name. WebGUI 2.10.0+. */
+  npcName?: string;
+  /** `"region"` for a page a WorldGuard region opened on Paper. WebGUI 2.10.0+. */
+  kind?: 'region';
+  /** The WorldGuard region id. WebGUI 2.10.0+. */
+  region?: string;
+  /** The world the region is in. WebGUI 2.10.0+. */
+  world?: string;
+  /** Whether entering or leaving the region opened the page. WebGUI 2.10.0+. */
+  trigger?: 'enter' | 'leave';
 }
 
 /**
@@ -285,6 +300,108 @@ export interface WebGUIHotkeyOptions {
   description?: string;
   /** Called each time the key is released. */
   onRelease?: (event: WebGUIHotkeyEvent) => void;
+}
+
+/** The player's money, through the server's Vault economy. */
+export interface WebGUIBalance {
+  balance: number;
+  /** As the economy writes it, e.g. "$1,250.00". */
+  formatted: string;
+  /** The currency's plural name, possibly empty. */
+  currency: string;
+}
+
+/** Something the server lets pages sell, from `products` in its `server.json`. */
+export interface WebGUIProduct {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  formatted: string;
+  /** False when the player lacks the product's permission. */
+  allowed: boolean;
+}
+
+/** The answer to {@link buy}: the product bought and the balance after. */
+export interface WebGUIPurchase extends WebGUIBalance {
+  product: string;
+}
+
+/** A LuckPerms group the player is in. */
+export interface WebGUIGroup {
+  name: string;
+  displayName: string;
+  weight: number;
+}
+
+/** The player's standing in LuckPerms. */
+export interface WebGUIRank {
+  primaryGroup: string;
+  groups: WebGUIGroup[];
+  prefix: string | null;
+  suffix: string | null;
+  /** The meta keys the server shares (`pageMetaKeys`); null for one the player has no value for. */
+  meta: Record<string, string | null>;
+}
+
+/** A server behind the proxy. */
+export interface WebGUIProxyServer {
+  name: string;
+  /** Players on it; missing when the proxy did not say. */
+  players?: number;
+}
+
+/** The servers a page may send the player to, and the one they are on. */
+export interface WebGUIServerList {
+  current?: string;
+  servers: WebGUIProxyServer[];
+}
+
+/** Where the player stands with AuthMe, and what its settings ask of a password. */
+export interface WebGUIAuthStatus {
+  loggedIn: boolean;
+  registered: boolean;
+  registrationEnabled: boolean;
+  /** Registering needs an email as well as the password. */
+  emailRequired: boolean;
+  /** Registering takes an email, but does not need one. */
+  emailOptional: boolean;
+  minPasswordLength: number;
+  maxPasswordLength: number;
+  /** How long AuthMe waits for the login before it kicks the player; 0 for no limit. */
+  timeoutSeconds: number;
+}
+
+/** One step of a quest. */
+export interface WebGUIQuestObjective {
+  /** Present when the quest plugin names its objectives (BetonQuest). */
+  id?: string;
+  text: string;
+  /** How far along the player is; absent for an objective that does not count. */
+  progress?: number;
+  goal?: number;
+  done: boolean;
+}
+
+/**
+ * A quest the player has. From BetonQuest, which has no quest objects, it is a quest package
+ * with the objectives the player has running in it.
+ */
+export interface WebGUIQuest {
+  id: string;
+  name: string;
+  description: string;
+  completed: boolean;
+  objectives: WebGUIQuestObjective[];
+}
+
+/** The answer to {@link getQuests}. */
+export interface WebGUIQuestLog {
+  /** The quest plugin: "quests" (PikaMug's Quests) or "betonquest". */
+  source: 'quests' | 'betonquest';
+  quests: WebGUIQuest[];
+  /** BetonQuest's journal entries as text; absent with other quest plugins. */
+  journal?: string[];
 }
 
 /**

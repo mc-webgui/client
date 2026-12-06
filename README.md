@@ -238,6 +238,50 @@ if (await registerHotkey({ id: 'map', key: 'M', description: 'Open the map' })) 
 }
 ```
 
+## Server plugins
+
+With WebGUI's Paper plugin 2.10.0+, a page can ask the plugins the server runs for what it needs,
+without a backend of its own. Every function returns a promise; a failure rejects with a
+`WebGUIRequestError` whose `code` is the server's reason (`insufficient_funds`,
+`server_not_allowed`, ...), `no_answer` when the server does not answer in 5 seconds, or
+`not_in_mod` outside the game. Details and server settings:
+[Plugin integrations](https://webgui.space/guide/integrations).
+
+| Plugin | Functions |
+|---|---|
+| Vault | `getBalance()`, `getProducts()`, `buy(productId)`, `onBalanceChange(fn)` |
+| LuckPerms (Paper, Fabric, NeoForge) | `hasPermissions(list)`, `hasPermission(name)`, `getRank()`, `onPermissionsChange(fn)` |
+| Velocity, BungeeCord | `getServers()`, `connect(server)` |
+| AuthMe | `getAuthStatus()`, `login(password)`, `register(password, email?)` |
+| Quests, BetonQuest | `getQuests({ completed? })`, `onQuestsChange(fn)` |
+
+`request(channel, payload, timeoutMs?)` is the request they are built on, for a channel of your
+own.
+
+Values that change have live versions that load now and again when the server says so, each
+`{ data, error, loading }`:
+
+| Core | React | Vue | Svelte |
+|---|---|---|---|
+| `watchBalance(fn)` | `useBalance()` | `useBalance()` | `webguiBalance` |
+| `watchRank(fn)` | `useRank()` | `useRank()` | `webguiRank` |
+| `watchPermissions(list, fn)` | `usePermissions(list)`, `usePermission(name)` | `usePermissions(list)`, `usePermission(name)` | `webguiPermissions(list)` |
+| `watchQuests(fn, { completed? })` | `useQuests({ completed? })` | `useQuests({ completed? })` | `webguiQuests({ completed? })` |
+
+```tsx
+import { buy, useBalance } from '@webgui/client/react';
+
+function Shop() {
+  const { data } = useBalance();
+  return (
+    <>
+      <p>Balance: {data?.formatted ?? '…'}</p>
+      <button onClick={() => buy('vip_kit').catch((e) => alert(e.code))}>VIP kit</button>
+    </>
+  );
+}
+```
+
 ## Events that fire before your code runs
 
 The mod sends `webgui:death` once, immediately after the document loads, and sets
