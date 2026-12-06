@@ -492,6 +492,11 @@ export interface WebGUINamespace {
   /** True on the HUD overlay, false on a full-screen page or a screen in the world. */
   isHud?: boolean;
   /**
+   * The HUD layer this page is in: "main" for the main HUD, or the name the server gave a layer
+   * beside it. Null on a full-screen page or a screen in the world. Mod 2.11.0+.
+   */
+  hudLayer?: string | null;
+  /**
    * Set on a page shown on a screen in the world, absent everywhere else. Events such a page
    * sends reach the server with a "screen" field holding this id. Mod 2.7.0+.
    */
