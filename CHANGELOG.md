@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.14.0 - 2026-12-07
+
+For WebGUI 2.11.0, which shows several HUD pages at once.
+
+### Added
+
+- `window.webgui.hudLayer`: the HUD layer the page is in, `"main"` or the name the server gave it,
+  and `null` outside a HUD.
+
+### Changed
+
+- `closeGui()` from a HUD page closes only its own layer on WebGUI 2.11.0 and newer.
+
 ## 1.13.0 - 2026-12-07
 
 For WebGUI 2.10.0. The new functions talk to WebGUI's Paper plugin, and the permission ones also to

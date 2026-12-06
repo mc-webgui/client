@@ -11,7 +11,10 @@ export function postToGame(payload: PostToGamePayload): void {
   globalThis.window.webgui?.postToGame(payload);
 }
 
-/** Closes the GUI or HUD the server opened. */
+/**
+ * Closes this page: the full-screen GUI, or the HUD layer it is in. From mod 2.11.0 a HUD page
+ * closes only its own layer and leaves the others, and a full-screen page, open.
+ */
 export function closeGui(): void {
   if (typeof globalThis.window === 'undefined') return;
   globalThis.window.webgui?.closeGui();
