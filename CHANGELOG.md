@@ -24,6 +24,9 @@ with `no_answer`.
   React and Vue: `useBalance()`, `useRank()`, `usePermissions(list)`, `usePermission(name)` and
   `useQuests()`. Svelte: `webguiBalance`, `webguiRank`, `webguiPermissions(list)` and
   `webguiQuests()`.
+- `WebGUIEntity` fields for WebGUI 2.10.0's Paper plugin: `npcId` and `npcName` for a page bound
+  to a Citizens NPC, and `kind: "region"`, `region`, `world` and `trigger` for a page a WorldGuard
+  region opened. The region one has none of the entity fields.
 - Types: `WebGUIBalance`, `WebGUIProduct`, `WebGUIPurchase`, `WebGUIGroup`, `WebGUIRank`,
   `WebGUIProxyServer`, `WebGUIServerList`, `WebGUIAuthStatus`, `WebGUIQuest`,
   `WebGUIQuestObjective`, `WebGUIQuestLog` and `WebGUIRemote`.

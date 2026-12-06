@@ -222,6 +222,9 @@ export type PostToGamePayload = PostToGameLog | PostToGameMessage | string;
 /**
  * The entity a player right-clicked to open the current GUI. Null when the page was opened
  * another way: by command, from a block or from an item.
+ *
+ * WebGUI's Paper plugin also uses it for a page bound to a WorldGuard region (2.10.0+). That one
+ * has `kind: "region"`, `region`, `world` and `trigger`, and none of the entity fields.
  */
 export interface WebGUIEntity {
   /** Entity UUID */
@@ -231,6 +234,18 @@ export interface WebGUIEntity {
   /** Custom name if set, otherwise the entity type's display name */
   name: string;
   pos: Vec3;
+  /** The Citizens NPC id, for a page bound to an NPC on Paper. WebGUI 2.10.0+. */
+  npcId?: number;
+  /** The Citizens NPC's name. WebGUI 2.10.0+. */
+  npcName?: string;
+  /** `"region"` for a page a WorldGuard region opened on Paper. WebGUI 2.10.0+. */
+  kind?: 'region';
+  /** The WorldGuard region id. WebGUI 2.10.0+. */
+  region?: string;
+  /** The world the region is in. WebGUI 2.10.0+. */
+  world?: string;
+  /** Whether entering or leaving the region opened the page. WebGUI 2.10.0+. */
+  trigger?: 'enter' | 'leave';
 }
 
 /**
