@@ -34,6 +34,17 @@ export type {
   WebGUIHotkey,
   WebGUIHotkeyEvent,
   WebGUIHotkeyOptions,
+  WebGUIBalance,
+  WebGUIProduct,
+  WebGUIPurchase,
+  WebGUIGroup,
+  WebGUIRank,
+  WebGUIProxyServer,
+  WebGUIServerList,
+  WebGUIAuthStatus,
+  WebGUIQuestObjective,
+  WebGUIQuest,
+  WebGUIQuestLog,
 } from './types';
 
 // State
@@ -67,3 +78,30 @@ export {
   loadGameFont,
   worldScreen,
 } from './utils';
+
+// Server plugin integrations (WebGUI for Paper)
+export type { WebGUIRemote } from './integrations';
+export {
+  WebGUIRequestError,
+  request,
+  getBalance,
+  getProducts,
+  buy,
+  onBalanceChange,
+  hasPermissions,
+  hasPermission,
+  getRank,
+  onPermissionsChange,
+  getServers,
+  connect,
+  getAuthStatus,
+  login,
+  register,
+  getQuests,
+  onQuestsChange,
+  remoteLoading,
+  watchBalance,
+  watchQuests,
+  watchRank,
+  watchPermissions,
+} from './integrations';

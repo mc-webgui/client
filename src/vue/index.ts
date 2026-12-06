@@ -20,7 +20,18 @@ import {
   unregisterHotkey,
 } from '../actions';
 import { getToken, onHotkey, onWebGUIEvent } from '../utils';
+import {
+  remoteLoading,
+  watchBalance,
+  watchPermissions,
+  watchQuests,
+  watchRank,
+  type WebGUIRemote,
+} from '../integrations';
 import type {
+  WebGUIBalance,
+  WebGUIQuestLog,
+  WebGUIRank,
   PostToGamePayload,
   VanillaHudElement,
   WebGUIBlock,
@@ -213,6 +224,46 @@ export function useWebGUIEvent<T = unknown>(
   handler: (data: T) => void,
 ): void {
   onScopeDispose(onWebGUIEvent<T>(eventName, handler));
+}
+
+/** Runs a core `watch*` function for the lifetime of the surrounding effect scope. */
+function useRemote<T>(start: (handler: (state: WebGUIRemote<T>) => void) => () => void): Readonly<Ref<WebGUIRemote<T>>> {
+  const state = shallowRef<WebGUIRemote<T>>(remoteLoading());
+  onScopeDispose(
+    start((next) => {
+      state.value = next;
+    }),
+  );
+  return state;
+}
+
+/** The player's balance through Vault, kept up to date after purchases. */
+export function useBalance(): Readonly<Ref<WebGUIRemote<WebGUIBalance>>> {
+  return useRemote(watchBalance);
+}
+
+/** The player's quests, asked again each time one changes. */
+export function useQuests(options: { completed?: boolean } = {}): Readonly<Ref<WebGUIRemote<WebGUIQuestLog>>> {
+  return useRemote((handler) => watchQuests(handler, options));
+}
+
+/** The player's LuckPerms groups, prefix, suffix and meta, kept up to date. */
+export function useRank(): Readonly<Ref<WebGUIRemote<WebGUIRank>>> {
+  return useRemote(watchRank);
+}
+
+/** Whether the player has each permission, asked again when their permissions change. */
+export function usePermissions(permissions: string[]): Readonly<Ref<WebGUIRemote<Record<string, boolean>>>> {
+  return useRemote((handler) => watchPermissions(permissions, handler));
+}
+
+/**
+ * Whether the player has a permission: null until the server answers, and while it cannot.
+ * For showing and hiding things only; the server must still check on the action.
+ */
+export function usePermission(permission: string): ComputedRef<boolean | null> {
+  const state = usePermissions([permission]);
+  return computed(() => (state.value.data ? state.value.data[permission] === true : null));
 }
 
 export * from '../index';

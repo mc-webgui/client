@@ -12,6 +12,8 @@ import {
   emitDeath,
   emitHotkey,
   emitItem,
+  installServer,
+  serverReply,
 } from './helpers';
 
 beforeEach(() => {
@@ -204,5 +206,25 @@ describe('react bindings', () => {
     expect(typeof mod.runCommand).toBe('function');
     expect(typeof mod.isInMod).toBe('function');
     expect(typeof mod.clientStore.subscribe).toBe('function');
+  });
+
+  it('useBalance loads the balance and follows purchases', async () => {
+    let balance = 10;
+    installServer(() => ({ ok: true, balance, formatted: `$${balance}`, currency: '' }));
+    const { useBalance } = await import('../src/react/index');
+    const { result } = renderHook(() => useBalance());
+    expect(result.current.loading).toBe(true);
+    await waitFor(() => expect(result.current.data?.formatted).toBe('$10'));
+    balance = 4;
+    act(() => serverReply('webgui:economy', { op: 'balance', balance: 4 }));
+    await waitFor(() => expect(result.current.data?.formatted).toBe('$4'));
+  });
+
+  it('usePermission is null until the server answers', async () => {
+    installServer((r) => ({ ok: true, values: { [String((r.permissions as string[])[0])]: true } }));
+    const { usePermission } = await import('../src/react/index');
+    const { result } = renderHook(() => usePermission('shop.vip'));
+    expect(result.current).toBeNull();
+    await waitFor(() => expect(result.current).toBe(true));
   });
 });
