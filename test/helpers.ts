@@ -1,8 +1,11 @@
 import { vi } from 'vitest';
 import type {
+  WebGUIBlock,
   WebGUIClient,
   WebGUIDeath,
   WebGUIEntity,
+  WebGUIHotkey,
+  WebGUIItem,
   WebGUINamespace,
   PostToGamePayload,
 } from '../src/types';
@@ -32,6 +35,24 @@ export function makeEntity(overrides: Partial<WebGUIEntity> = {}): WebGUIEntity 
     type: 'minecraft:villager',
     name: 'Librarian',
     pos: { x: 1, y: 65, z: 2 },
+    ...overrides,
+  };
+}
+
+export function makeBlock(overrides: Partial<WebGUIBlock> = {}): WebGUIBlock {
+  return {
+    id: 'minecraft:lectern',
+    pos: { x: 10, y: 64, z: -3 },
+    dimension: 'minecraft:overworld',
+    ...overrides,
+  };
+}
+
+export function makeItem(overrides: Partial<WebGUIItem> = {}): WebGUIItem {
+  return {
+    id: 'minecraft:compass',
+    name: 'Server Menu',
+    count: 1,
     ...overrides,
   };
 }
@@ -80,4 +101,33 @@ export function emitEntity(entity: WebGUIEntity | null): void {
 
 export function emitDeath(death: WebGUIDeath): void {
   window.dispatchEvent(new CustomEvent('webgui:death', { detail: death }));
+}
+
+export function emitBlock(block: WebGUIBlock | null): void {
+  window.dispatchEvent(new CustomEvent('webgui:block', { detail: block }));
+}
+
+export function emitItem(item: WebGUIItem | null): void {
+  window.dispatchEvent(new CustomEvent('webgui:item', { detail: item }));
+}
+
+/** Fires what the mod fires when a registered key goes down, or up with `up`. */
+export function emitHotkey(id: string, up = false): void {
+  window.dispatchEvent(new CustomEvent(up ? 'webgui:hotkeyup' : 'webgui:hotkey', { detail: { id } }));
+}
+
+/**
+ * Gives the installed `window.webgui` the 2.9.0 hotkey functions. `registerHotkey` resolves
+ * with `answer` for every key, or with what `answer` returns for it.
+ */
+export function installHotkeys(
+  ns: WebGUINamespace,
+  answer: boolean | ((hotkey: WebGUIHotkey) => boolean) = true,
+): { registerHotkey: Spy; unregisterHotkey: Spy } {
+  const fns = {
+    registerHotkey: vi.fn(async (hotkey: WebGUIHotkey) => (typeof answer === 'function' ? answer(hotkey) : answer)),
+    unregisterHotkey: vi.fn((_id: string) => {}),
+  };
+  Object.assign(ns, fns);
+  return fns;
 }

@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.12.0 - 2026-12-06
+
+For WebGUI 2.9.0. Against an older mod `blockStore` and `itemStore` stay null,
+`registerHotkey` resolves false and the hotkey bindings do nothing.
+
+### Added
+
+- **What opened the page: a block or an item.** `blockStore` (`{ id, pos, dimension }`) and
+  `itemStore` (`{ id, name, count }`) hold the block or item a page was opened from when the
+  server bound a page to it, alongside `entityStore`; at most one of the three is set. React
+  and Vue: `useWebGUIBlock()` and `useWebGUIItem()`; Svelte: `webguiBlock` and `webguiItem`.
+  With the `WebGUIBlock` and `WebGUIItem` types and the `webgui:block` and `webgui:item`
+  events.
+- **Hotkeys for the HUD page.** `registerHotkey({ id, key, description })` asks the game to
+  report a key to the HUD page while no game screen is open, and resolves whether it will;
+  `unregisterHotkey(id)` gives it back; `onHotkey(id, onPress, onRelease?)` listens for the
+  `webgui:hotkey` and `webgui:hotkeyup` events. Key names such as `"J"`, `"F6"`, `"PageUp"`
+  or `"Numpad0"`, case-insensitive.
+- React and Vue: `useHotkey(id, key, onPress, { description, onRelease })`, which registers
+  the key while the component is mounted, registers it again when `id` or `key` change, and
+  returns whether it is bound. Svelte: `webguiHotkey(...)`, a readable store of the same that
+  registers the key while it has subscribers.
+- `WebGUIHotkey`, `WebGUIHotkeyEvent` and `WebGUIHotkeyOptions` types, and `block`, `item`,
+  `registerHotkey` and `unregisterHotkey` on the `WebGUINamespace` type.
+
 ## 1.11.0 - 2026-12-03
 
 For WebGUI 2.7.0. Against an older mod `worldScreen()` is always null.

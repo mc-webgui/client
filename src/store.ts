@@ -1,4 +1,4 @@
-import type { WebGUIClient, WebGUIEntity, WebGUIDeath } from './types';
+import type { WebGUIBlock, WebGUIClient, WebGUIEntity, WebGUIDeath, WebGUIItem } from './types';
 
 type Listener = () => void;
 
@@ -60,9 +60,23 @@ function createEventStore<T>(
 export const clientStore: WebGUIStore<WebGUIClient> =
   createEventStore<WebGUIClient>('webgui:client', (ns) => ns.client);
 
-/** The entity whose interaction opened this GUI, or null when opened by command. */
+/** The entity whose interaction opened this GUI, or null when it was opened another way. */
 export const entityStore: WebGUIStore<WebGUIEntity> =
   createEventStore<WebGUIEntity>('webgui:entity', (ns) => ns.entity);
+
+/**
+ * The block this GUI was opened from, when the server bound a page to it; null when it was
+ * opened another way. Mod 2.9.0+.
+ */
+export const blockStore: WebGUIStore<WebGUIBlock> =
+  createEventStore<WebGUIBlock>('webgui:block', (ns) => ns.block);
+
+/**
+ * The item this GUI was opened from, when the server bound a page to it; null when it was
+ * opened another way. Mod 2.9.0+.
+ */
+export const itemStore: WebGUIStore<WebGUIItem> =
+  createEventStore<WebGUIItem>('webgui:item', (ns) => ns.item);
 
 /** The death that opened this page. Only ever set on a custom death screen. */
 export const deathStore: WebGUIStore<WebGUIDeath> =

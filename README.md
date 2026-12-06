@@ -96,12 +96,39 @@ const death = useWebGUIDeath();
 |---|---|---|---|
 | `clientStore` | `useWebGUIClient()` | `useWebGUIClient()` | `webguiClient` |
 | `entityStore` | `useWebGUIEntity()` | `useWebGUIEntity()` | `webguiEntity` |
+| `blockStore` | `useWebGUIBlock()` | `useWebGUIBlock()` | `webguiBlock` |
+| `itemStore` | `useWebGUIItem()` | `useWebGUIItem()` | `webguiItem` |
 | `deathStore` | `useWebGUIDeath()` | `useWebGUIDeath()` | `webguiDeath` |
 | `selectorStore(fn)` | `useWebGUISelector(fn)` | `useWebGUISelector(fn)` | `webguiSelector(fn)` |
 
 Use a selector when a component needs one field. The mod pushes client updates several
 times a second, so a component reading only `health` should not re-render every time the
 player walks.
+
+### What opened the page
+
+A server can bind a page to an entity, a block or an item. The store for the one the
+player used holds it; the other two are null, and all three are null for a page opened by
+command.
+
+| Store | Value |
+|---|---|
+| `entityStore` | `{ uuid, type, name, pos }` — the entity the player right-clicked |
+| `blockStore` | `{ id, pos, dimension }` — e.g. `minecraft:lectern` at whole block coordinates. WebGUI 2.9.0+ |
+| `itemStore` | `{ id, name, count }` — e.g. `minecraft:compass` and the name on its tooltip. WebGUI 2.9.0+ |
+
+```tsx
+import { useWebGUIBlock } from '@webgui/client/react';
+
+function Lectern() {
+  const block = useWebGUIBlock();
+  if (!block) return null;
+  const { x, y, z } = block.pos;
+  return <p>Lectern at {x} {y} {z}</p>;
+}
+```
+
+Against an older mod `blockStore` and `itemStore` stay null.
 
 ### Actions
 
@@ -121,10 +148,100 @@ guards at every call site.
 | `getToken(param?)` | `useWebGUIToken(param?)` | `useWebGUIToken(param?)` | `webguiToken(param?)` |
 | `onWebGUIEvent(name, fn)` | `useWebGUIEvent(name, fn)` | `useWebGUIEvent(name, fn)` | `onWebGUIEvent(name, fn)` |
 
+### Hotkeys
+
+The HUD page never has focus, so it cannot hear the keyboard by itself. It can ask the game
+to report a key instead: each press then fires `webgui:hotkey` and each release
+`webgui:hotkeyup`, with `{ id }`, while no game screen is open. WebGUI 2.9.0+.
+
+The core has three functions, in every entry point:
+
+| Function | Purpose |
+|---|---|
+| `registerHotkey({ id, key, description? })` | Asks for the key; resolves `true` once it is bound, `false` when it is not. Never rejects. |
+| `unregisterHotkey(id)` | Gives the key back. |
+| `onHotkey(id, onPress, onRelease?)` | Listens for the key registered under `id`; returns the unsubscribe function. |
+
+Each framework binds one key to a component's lifetime:
+
+| React | Vue | Svelte |
+|---|---|---|
+| `useHotkey(id, key, onPress, options?)` → `boolean` | `useHotkey(id, key, onPress, options?)` → `Ref<boolean>` | `webguiHotkey(id, key, onPress, options?)` → `Readable<boolean>` |
+
+`options` is `{ description?, onRelease? }`. The bindings register the key when the
+component mounts, register it again when `id` or `key` change (Vue takes refs or getters
+for them), and unregister it when the component goes away. Their value says whether the
+key is bound: false until the game confirms it.
+
+The game refuses a key — `registerHotkey` resolves false — when the key name is unknown,
+when the key is already bound to one of the game's own controls, when the player has
+switched page hotkeys off, and on any page but the HUD. It also resolves false outside the
+mod and against an older one, where the bindings do nothing at all. Registrations end when
+the HUD page closes, navigates or reloads, and when the player leaves the server.
+
+Key names are case-insensitive: a letter (`"J"`), a digit (`"7"`), `"F1"`–`"F25"`, `"Tab"`,
+`"Space"`, `"Enter"`, `"Backspace"`, `"Insert"`, `"Delete"`, `"Home"`, `"End"`,
+`"PageUp"`, `"PageDown"`, `"ArrowUp"`, `"ArrowDown"`, `"ArrowLeft"`, `"ArrowRight"`, and
+the `KeyboardEvent.code` spellings `"KeyJ"`, `"Digit7"` and `"Numpad0"`–`"Numpad9"`.
+
+```tsx
+import { useState } from 'react';
+import { useHotkey } from '@webgui/client/react';
+
+function Minimap() {
+  const [big, setBig] = useState(false);
+  const bound = useHotkey('minimap', 'M', () => setBig((b) => !b), {
+    description: 'Enlarge the minimap',
+  });
+  return (
+    <div className={big ? 'map big' : 'map'}>
+      {bound && <small>M to enlarge</small>}
+    </div>
+  );
+}
+```
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue';
+import { useHotkey } from '@webgui/client/vue';
+
+const talking = ref(false);
+useHotkey('talk', 'V', () => (talking.value = true), {
+  description: 'Push to talk',
+  onRelease: () => (talking.value = false),
+});
+</script>
+```
+
+```svelte
+<script lang="ts">
+  import { webguiHotkey } from '@webgui/client/svelte';
+  let big = false;
+  // Bound while the component subscribes to it with `$`.
+  const minimapKey = webguiHotkey('minimap', 'M', () => (big = !big));
+</script>
+
+{#if $minimapKey}<small>M to enlarge</small>{/if}
+```
+
+The Svelte store registers the key with its first subscriber and unregisters it when the
+last one leaves, so it has to be read with `$` somewhere in the component. Build it in a
+reactive statement (`$: minimapKey = webguiHotkey(id, key, ...)`) to register again when
+`id` or `key` change.
+
+```js
+import { registerHotkey, onHotkey } from '@webgui/client';
+
+if (await registerHotkey({ id: 'map', key: 'M', description: 'Open the map' })) {
+  onHotkey('map', () => toggleMap());
+}
+```
+
 ## Events that fire before your code runs
 
 The mod sends `webgui:death` once, immediately after the document loads, and sets
-`window.webgui.client` / `.entity` / `.death` before that. Every store reads those
+`window.webgui.client` / `.entity` / `.block` / `.item` / `.death` before that. Every store reads those
 snapshots at import time, so a component that mounts a tick late still sees the value —
 a bare `addEventListener` in a component would miss it.
 

@@ -1,6 +1,21 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { effectScope } from 'vue';
-import { installWebgui, makeClient, makeDeath, emitClient, emitDeath } from './helpers';
+import { effectScope, nextTick, ref } from 'vue';
+import {
+  installHotkeys,
+  installWebgui,
+  makeBlock,
+  makeClient,
+  makeDeath,
+  makeItem,
+  emitBlock,
+  emitClient,
+  emitDeath,
+  emitHotkey,
+  emitItem,
+} from './helpers';
+
+/** Lets the promise registerHotkey returned settle. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 beforeEach(() => {
   vi.resetModules();
@@ -58,6 +73,80 @@ describe('vue bindings', () => {
     emitClient(makeClient({ health: 11 }));
     expect(health.value).toBe(11);
     stop();
+  });
+
+  it('useWebGUIBlock and useWebGUIItem seed from the snapshot and follow their events', async () => {
+    installWebgui({ block: null, item: makeItem() });
+    const { useWebGUIBlock, useWebGUIItem } = await import('../src/vue/index');
+    const { value, stop } = inScope(() => ({ block: useWebGUIBlock(), item: useWebGUIItem() }));
+    expect(value.block.value).toBeNull();
+    expect(value.item.value?.id).toBe('minecraft:compass');
+
+    emitBlock(makeBlock({ id: 'minecraft:enchanting_table' }));
+    emitItem(null);
+    expect(value.block.value?.id).toBe('minecraft:enchanting_table');
+    expect(value.item.value).toBeNull();
+    stop();
+  });
+
+  it('useHotkey registers, delivers presses and releases, and unregisters with the scope', async () => {
+    const ns = installWebgui();
+    const fns = installHotkeys(ns);
+    const { useHotkey } = await import('../src/vue/index');
+    const press = vi.fn();
+    const release = vi.fn();
+
+    const { value: registered, stop } = inScope(() =>
+      useHotkey('map', 'M', press, { description: 'Open the map', onRelease: release }),
+    );
+    expect(registered.value).toBe(false);
+    expect(fns.registerHotkey).toHaveBeenCalledWith({ id: 'map', key: 'M', description: 'Open the map' });
+    await settle();
+    expect(registered.value).toBe(true);
+
+    emitHotkey('map');
+    emitHotkey('map', true);
+    emitHotkey('other');
+    expect(press).toHaveBeenCalledTimes(1);
+    expect(release).toHaveBeenCalledTimes(1);
+
+    stop();
+    expect(fns.unregisterHotkey).toHaveBeenCalledWith('map');
+    emitHotkey('map');
+    expect(press).toHaveBeenCalledTimes(1);
+  });
+
+  it('useHotkey registers again when a key ref changes', async () => {
+    const ns = installWebgui();
+    const fns = installHotkeys(ns, (h) => h.key !== 'F3');
+    const { useHotkey } = await import('../src/vue/index');
+    const key = ref('M');
+
+    const { value: registered, stop } = inScope(() => useHotkey('map', key, () => {}));
+    await settle();
+    expect(registered.value).toBe(true);
+
+    key.value = 'F3';
+    await nextTick();
+    expect(fns.unregisterHotkey).toHaveBeenCalledWith('map');
+    expect(fns.registerHotkey).toHaveBeenLastCalledWith({ id: 'map', key: 'F3' });
+    await settle();
+    expect(registered.value).toBe(false);
+    stop();
+  });
+
+  it('useHotkey is a harmless no-op outside the mod and on an older mod', async () => {
+    const { useHotkey } = await import('../src/vue/index');
+    const outside = inScope(() => useHotkey('map', 'M', () => {}));
+    await settle();
+    expect(outside.value.value).toBe(false);
+    expect(() => outside.stop()).not.toThrow();
+
+    installWebgui();
+    const older = inScope(() => useHotkey('map', () => 'M', () => {}));
+    await settle();
+    expect(older.value.value).toBe(false);
+    expect(() => older.stop()).not.toThrow();
   });
 
   it('re-exports the core surface', async () => {

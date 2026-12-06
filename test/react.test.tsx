@@ -1,6 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, renderHook } from '@testing-library/react';
-import { installWebgui, makeClient, makeDeath, emitClient, emitDeath } from './helpers';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import {
+  installHotkeys,
+  installWebgui,
+  makeBlock,
+  makeClient,
+  makeDeath,
+  makeItem,
+  emitBlock,
+  emitClient,
+  emitDeath,
+  emitHotkey,
+  emitItem,
+} from './helpers';
 
 beforeEach(() => {
   vi.resetModules();
@@ -98,6 +110,93 @@ describe('react bindings', () => {
     unmount();
     window.dispatchEvent(new CustomEvent('webgui:wallet', { detail: 2 }));
     expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  it('useWebGUIBlock and useWebGUIItem seed from the snapshot and follow their events', async () => {
+    installWebgui({ block: makeBlock(), item: null });
+    const { useWebGUIBlock, useWebGUIItem } = await import('../src/react/index');
+    const block = renderHook(() => useWebGUIBlock());
+    const item = renderHook(() => useWebGUIItem());
+    expect(block.result.current?.id).toBe('minecraft:lectern');
+    expect(item.result.current).toBeNull();
+
+    act(() => {
+      emitBlock(null);
+      emitItem(makeItem({ name: 'Warp Compass' }));
+    });
+    expect(block.result.current).toBeNull();
+    expect(item.result.current?.name).toBe('Warp Compass');
+  });
+
+  it('useHotkey registers on mount, delivers presses and releases, and unregisters on unmount', async () => {
+    const ns = installWebgui();
+    const fns = installHotkeys(ns);
+    const { useHotkey } = await import('../src/react/index');
+    const press = vi.fn();
+    const release = vi.fn();
+
+    const { result, unmount } = renderHook(() =>
+      useHotkey('map', 'M', press, { description: 'Open the map', onRelease: release }),
+    );
+    expect(result.current).toBe(false);
+    expect(fns.registerHotkey).toHaveBeenCalledWith({ id: 'map', key: 'M', description: 'Open the map' });
+    await waitFor(() => expect(result.current).toBe(true));
+
+    act(() => emitHotkey('map'));
+    act(() => emitHotkey('map', true));
+    act(() => emitHotkey('other'));
+    expect(press).toHaveBeenCalledTimes(1);
+    expect(release).toHaveBeenCalledTimes(1);
+
+    unmount();
+    expect(fns.unregisterHotkey).toHaveBeenCalledWith('map');
+    emitHotkey('map');
+    expect(press).toHaveBeenCalledTimes(1);
+  });
+
+  it('useHotkey registers again when the key changes, but not when the handler does', async () => {
+    const ns = installWebgui();
+    const fns = installHotkeys(ns, (h) => h.key !== 'F3');
+    const { useHotkey } = await import('../src/react/index');
+    const first = vi.fn();
+    const second = vi.fn();
+
+    const { result, rerender } = renderHook(
+      ({ key, onPress }) => useHotkey('map', key, onPress),
+      { initialProps: { key: 'M', onPress: first } },
+    );
+    await waitFor(() => expect(result.current).toBe(true));
+
+    rerender({ key: 'M', onPress: second });
+    expect(fns.registerHotkey).toHaveBeenCalledTimes(1);
+    act(() => emitHotkey('map'));
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledTimes(1);
+
+    rerender({ key: 'F3', onPress: second });
+    expect(fns.unregisterHotkey).toHaveBeenCalledWith('map');
+    expect(fns.registerHotkey).toHaveBeenLastCalledWith({ id: 'map', key: 'F3' });
+    expect(fns.unregisterHotkey.mock.invocationCallOrder[0]).toBeLessThan(
+      fns.registerHotkey.mock.invocationCallOrder[1],
+    );
+    await waitFor(() => expect(fns.registerHotkey).toHaveBeenCalledTimes(2));
+    await act(async () => {});
+    expect(result.current).toBe(false);
+  });
+
+  it('useHotkey is a harmless no-op outside the mod and on an older mod', async () => {
+    const { useHotkey } = await import('../src/react/index');
+    const press = vi.fn();
+    const outside = renderHook(() => useHotkey('map', 'M', press));
+    await act(async () => {});
+    expect(outside.result.current).toBe(false);
+    expect(() => outside.unmount()).not.toThrow();
+
+    installWebgui();
+    const older = renderHook(() => useHotkey('map', 'M', press));
+    await act(async () => {});
+    expect(older.result.current).toBe(false);
+    expect(() => older.unmount()).not.toThrow();
   });
 
   it('re-exports the core surface', async () => {

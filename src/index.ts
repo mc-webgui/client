@@ -17,6 +17,8 @@ export type {
   SidebarLine,
   ScreenTitle,
   WebGUIEntity,
+  WebGUIBlock,
+  WebGUIItem,
   WebGUIKillerType,
   WebGUIKiller,
   WebGUIDeath,
@@ -29,11 +31,14 @@ export type {
   WebGUISoundOptions,
   VanillaHudElement,
   WebGUIChatMessage,
+  WebGUIHotkey,
+  WebGUIHotkeyEvent,
+  WebGUIHotkeyOptions,
 } from './types';
 
 // State
 export type { WebGUIStore } from './store';
-export { clientStore, entityStore, deathStore, selectorStore } from './store';
+export { clientStore, entityStore, blockStore, itemStore, deathStore, selectorStore } from './store';
 
 // Actions
 export {
@@ -46,7 +51,19 @@ export {
   hideVanilla,
   sendChat,
   resolvePlaceholders,
+  registerHotkey,
+  unregisterHotkey,
 } from './actions';
 
 // Helpers
-export { isInMod, isReady, getToken, onWebGUIEvent, gameAsset, onChat, loadGameFont, worldScreen } from './utils';
+export {
+  isInMod,
+  isReady,
+  getToken,
+  onWebGUIEvent,
+  gameAsset,
+  onChat,
+  onHotkey,
+  loadGameFont,
+  worldScreen,
+} from './utils';
